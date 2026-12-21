@@ -53,7 +53,7 @@ File: `.github/CODEOWNERS`
 /terraform/                              @secureflow/platform @product-security
 /k8s/                                    @secureflow/platform @product-security
 /.github/workflows/                      @secureflow/platform
-/Jenkinsfile                             @secureflow/platform
+
 /vault/                                  @product-security
 /scripts/                                @secureflow/core-team
 ```

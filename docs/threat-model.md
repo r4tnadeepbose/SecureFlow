@@ -8,7 +8,7 @@
 
 ## Trust Boundaries
 - Developer workstation -> GitHub (commits/PRs)
-- GitHub -> CI runner (GitHub Actions / Jenkins)
+- GitHub -> CI runner (GitHub Actions)
 - CI -> scanner tools and container registry
 - Staging runtime -> internet/user input
 
