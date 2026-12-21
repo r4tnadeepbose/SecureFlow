@@ -16,6 +16,20 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Misconfigured infrastructure | Detects risky Terraform settings (public S3, wildcard IAM, open SG, etc.) | Checkov |
 | Runtime web risks | Passive baseline scan against a running staging app (not full active DAST) | OWASP ZAP Baseline |
 
+## DevOps Workflow (Tools Covered)
+
+| Stage | Tool(s) | Where in this repo |
+|---|---|---|
+| Version control & branching | Git, GitHub | `.gitignore`, `.github/workflows/`, `CODEOWNERS`, `docs/evidence/` PR screenshots |
+| CI/CD automation | Jenkins, GitHub Actions | `Jenkinsfile`, `.github/workflows/ci-security.yml` |
+| Build & test | Maven, Java (JDK), PMD | `pom.xml`, `src/main/java`, `src/test/java` (`mvn -B test`) |
+| Code/dependency/IaC/container scanning | Gitleaks, Semgrep, Trivy, Checkov | `scripts/security_gate.py`, `security/policies/`, `security/semgrep/` |
+| Containerization | Docker | `docker/Dockerfile`, `docker-compose.yml` |
+| Infrastructure as Code | Terraform | `terraform/main.tf` (clean baseline), `demo/fixtures/terraform-insecure.tf` (demo) |
+| Monitoring & observability (reference) | Prometheus, Grafana | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml` |
+
+**Flow:** code/branch → PR/CI trigger → build+test (Maven/Java) + security scans → gate decision → container build/scan → staging deploy + ZAP baseline → manual approval → deploy (demo placeholder). Prometheus/Grafana configs are included as reference monitoring setup.
+
 ## Architecture (What runs where)
 
 | Component | Role |

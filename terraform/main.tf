@@ -17,7 +17,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "app_assets" {
-  bucket = "secureflow-app-assets-\"
+  bucket = "secureflow-app-assets-${var.environment}"
 }
 
 resource "aws_s3_bucket_public_access_block" "app_assets" {
@@ -35,11 +35,18 @@ resource "aws_s3_bucket_versioning" "app_assets" {
   }
 }
 
+resource "aws_kms_key" "s3" {
+  description             = "KMS key for SecureFlow S3 encryption"
+  deletion_window_in_days = 7
+  enable_key_rotation     = true
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "app_assets" {
   bucket = aws_s3_bucket.app_assets.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.s3.arn
     }
   }
 }
