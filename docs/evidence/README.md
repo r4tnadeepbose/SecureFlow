@@ -3,6 +3,7 @@
 Real local evidence artifacts (sanitized). Raw scanner reports may contain sensitive strings and are gitignored under `reports/`.
 
 ## Included (real)
+- `pr-blocked-gitleaks-secret.png` — GitHub PR blocked by required checks: Gitleaks failed, downstream scans skipped, merge blocked (review required).
 - `local-gate-blocked.txt` — real local run summary (blocked)
 - `local-gate-blocked-summary.json` — sanitized gate summary from blocked run
 - `local-gate-pass-summary.json` — real gate pass on clean fixture reports
