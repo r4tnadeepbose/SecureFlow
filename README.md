@@ -165,3 +165,5 @@ This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Vee
 - Inspired by: OWASP DevSecOps Guideline
 
 Built by **Ratnadeep Bose** as a portfolio project for Application Security / DevSecOps roles.
+
+<!-- ci-proof -->
