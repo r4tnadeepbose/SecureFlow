@@ -33,7 +33,7 @@ SecureFlow is a production-style DevSecOps security pipeline for a 3-tier web ap
 ---
 
 ### Reference
-This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Koushik (iam-veeramalla)**.
+This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Veeramalla (iam-veeramalla)**.
 
 - **Course:** DevSecOps-Zero-to-Hero — Learn DevSecOps in a week  
 - **Video:** https://youtu.be/g85PQvDI8Cc  
