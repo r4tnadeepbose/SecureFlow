@@ -14,6 +14,8 @@ on:
 
 permissions:
   contents: read
+  packages: write
+  id-token: write
 
 env:
   GITLEAKS_VERSION: 8.18.0
@@ -206,3 +208,53 @@ jobs:
           path: |
             reports/security-gate-report.json
             reports/security-gate-summary.txt
+
+  sbom-and-image:
+    name: SBOM + Image Scan + Sign
+    needs: [security-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@c47758b77c9736f4b2ef4073d4d51994fabfe349 # v3.7.1
+      - name: Build image (local)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: secureflow-app:${{ github.sha }}
+      - name: Generate SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: secureflow-app:${{ github.sha }}
+          format: cyclonedx
+          output: sbom.cdx.json
+      - name: Image vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: secureflow-app:${{ github.sha }}
+          format: json
+          output: trivy-image-results.json
+          severity: CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN
+          exit-code: '0'
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
+      - name: Sign SBOM (keyless OIDC)
+        if: github.event_name != 'pull_request'
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          cosign sign-blob --yes --bundle sbom.cdx.bundle sbom.cdx.json
+          echo "SBOM signed (keyless). Bundle: sbom.cdx.bundle"
+      - name: Upload supply-chain artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: supply-chain-artifacts
+          path: |
+            sbom.cdx.json
+            sbom.cdx.bundle
+            trivy-image-results.json
