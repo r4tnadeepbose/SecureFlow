@@ -180,6 +180,7 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 
 - `CODEOWNERS` protects security-sensitive paths (gate, workflows, policy, IaC, Docker/K8s).
 - `docs/threat-model.md` documents demo-scope threats and trust boundaries.
+- `docs/incident-response.md` defines the leaked-secret response runbook (contain, rotate, rewrite history, verify).
 - `security/exceptions/exceptions.yml` is a time-bound suppression template (owner/approver/expiry).
 - Branch protection / required checks must be enabled in GitHub repo settings (not enforceable by code alone).
 
