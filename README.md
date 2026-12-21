@@ -21,35 +21,35 @@ flowchart TD
     %% Developer Phase
     A[Developer writes code] --> B[Commit to GitHub]
     B --> C[Pre-commit hook: Gitleaks secret scan]
-    C -->|Secret found| D[❌ COMMIT BLOCKED<br/>Remove secret & retry]
+    C -->|Secret found| D[COMMIT BLOCKED]
     C -->|No secret| E[Push to GitHub]
 
     %% CI Pipeline
     E --> F[GitHub Actions / Jenkins starts pipeline]
     F --> G[Gitleaks: Repository secret scan]
-    G -->|Secret found| H[❌ BUILD BLOCKED<br/>Developer notified]
+    G -->|Secret found| H[BUILD BLOCKED]
     G -->|Clean| I[Semgrep: SAST scan]
 
-    I -->|Vulnerability found| J[❌ BUILD BLOCKED<br/>SQLi / XSS / eval()]
+    I -->|Vulnerability found| J[BUILD BLOCKED]
     I -->|Clean| K[Trivy: SCA dependency scan]
 
-    K -->|CVE found| L[❌ BUILD BLOCKED<br/>Vulnerable dependency]
+    K -->|CVE found| L[BUILD BLOCKED]
     K -->|Clean| M[Checkov: IaC / Terraform scan]
 
-    M -->|Misconfiguration| N[❌ BUILD BLOCKED<br/>Public S3 / Wildcard IAM / Open SG]
-    M -->|Clean| O[Maven Build: validate → compile → test → package → install → deploy]
+    M -->|Misconfiguration| N[BUILD BLOCKED]
+    M -->|Clean| O[Maven Build: validate to deploy]
     O --> P[Build Docker Image]
 
     O --> Q[Trivy: Container image scan]
-    Q -->|Vulnerable image| R[❌ BUILD BLOCKED<br/>Unsafe container image]
+    Q -->|Vulnerable image| R[BUILD BLOCKED]
     Q -->|Clean| S[Deploy to Staging Kubernetes]
 
     S --> T[OWASP ZAP: DAST against live app]
-    T -->|Vulnerability found| U[❌ PRODUCTION BLOCKED<br/>Runtime exploit detected]
+    T -->|Vulnerability found| U[PRODUCTION BLOCKED]
     T -->|Clean| V[Security Gate Evaluation]
 
-    V -->|Any stage failed| W[❌ DEPLOYMENT BLOCKED<br/>Security policy violation]
-    V -->|All stages pass| X[✅ Production Deployment<br/>Manual approval required]
+    V -->|Any stage failed| W[DEPLOYMENT BLOCKED]
+    V -->|All stages pass| X[Production Deployment<br/>Manual approval required]
 
     %% Monitoring
     X --> Y[Prometheus: Metrics collection]
