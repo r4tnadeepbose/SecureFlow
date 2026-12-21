@@ -25,6 +25,7 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Build & test | Maven, Java (JDK), PMD | `pom.xml`, `src/main/java`, `src/test/java` (`mvn -B test`) |
 | Code/dependency/IaC/container scanning | Gitleaks, Semgrep, Trivy, Checkov | `scripts/security_gate.py`, `security/policies/`, `security/semgrep/` |
 | Containerization | Docker | `docker/Dockerfile`, `docker-compose.yml` |
+| SBOM + supply chain | Trivy (CycloneDX SBOM), Cosign (keyless signing) | CI job `SBOM + Image Scan + Sign` (artifacts: `sbom.cdx.json`, `sbom.cdx.bundle`) |
 | Infrastructure as Code | Terraform | `terraform/main.tf` (clean baseline), `demo/fixtures/terraform-insecure.tf` (demo) |
 | Monitoring & observability (reference) | Prometheus, Grafana | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml` |
 
