@@ -132,6 +132,11 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 - Passing gate run (clean fixtures): `docs/evidence/local-gate-pass.txt`
 - Passing gate JSON: `docs/evidence/local-gate-pass-summary.json`
 
+### ZAP baseline (passive DAST) evidence (real)
+
+- Summary: `docs/evidence/zap-baseline-summary.json` (0 FAIL, 3 WARN, 65 PASS)
+- Report: `docs/evidence/zap-baseline-report.html`
+
 Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
 
 **Lesson shown by the demo:** removing a leaked secret in a new commit is not enough if it remains in git history — rotate the secret and rewrite/clean history.

@@ -1,0 +1,25 @@
+{
+  "target": "http://host.docker.internal:8000",
+  "tool": "OWASP ZAP baseline (passive)",
+  "total_urls": 3,
+  "pass": 65,
+  "warn_new": 3,
+  "fail_new": 0,
+  "alerts": [
+    {
+      "name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+      "risk": "Low (Medium)",
+      "count": "1"
+    },
+    {
+      "name": "X-Content-Type-Options Header Missing",
+      "risk": "Low (Medium)",
+      "count": "1"
+    },
+    {
+      "name": "Storable and Cacheable Content",
+      "risk": "Informational (Medium)",
+      "count": "3"
+    }
+  ]
+}
