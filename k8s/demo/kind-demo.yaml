@@ -1,0 +1,49 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata:
+  name: secureflow-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secureflow-app
+  namespace: secureflow-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secureflow-app
+  template:
+    metadata:
+      labels:
+        app: secureflow-app
+    spec:
+      containers:
+        - name: app
+          image: secureflow-app:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: APP_ENV
+              value: staging
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secureflow-app
+  namespace: secureflow-demo
+spec:
+  selector:
+    app: secureflow-app
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30080
+  type: NodePort
