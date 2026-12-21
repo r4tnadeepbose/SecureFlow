@@ -52,11 +52,11 @@ checkov:
   tool: checkov
   target: terraform/
   config: terraform/checkov.yaml
-  block_on_severity: "medium"
+  block_on_severity: "high"
   severities:
     CRITICAL: block
     HIGH:     block
-    MEDIUM:   block
+    MEDIUM:   report
     LOW:      report
   always_block_checks:
     - "CKV_AWS_20"

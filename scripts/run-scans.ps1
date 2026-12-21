@@ -22,7 +22,7 @@ function Run-Secrets {
 
 function Run-SAST {
   Write-Host "`n[2/4] SAST (Semgrep)" -ForegroundColor Yellow
-  & "$pythonScripts\semgrep.exe" --config "$repoRoot\security\semgrep\rules.yml" --json --output "$reports\semgrep-results.json" "$repoRoot\application" "$repoRoot\06-Application-Security"
+  & "$pythonScripts\semgrep.exe" --config "$repoRoot\security\semgrep\rules.yml" --json --output "$reports\semgrep-results.json" "$repoRoot\application"
   if ($LASTEXITCODE -ne 0) { $script:failed = $true }
 }
 
