@@ -34,6 +34,8 @@ jobs:
           python-version: "3.11"
       - name: Install test deps
         run: pip install pyyaml
+      - name: Check action SHA pins
+        run: python scripts/check_action_pins.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
