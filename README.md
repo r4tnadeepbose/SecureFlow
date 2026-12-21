@@ -109,6 +109,13 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 *Proof: a PR containing an intentional secret was blocked — Gitleaks failed, downstream scans/gate were skipped, and merge was blocked by required review/checks.*
 
+### Branch protection ruleset (real)
+
+![Branch protection ruleset settings](docs/evidence/branch-protection-ruleset-1.png)
+![Branch protection required checks](docs/evidence/branch-protection-ruleset-2.png)
+
+*Proof: `main` is protected with PR requirements, status checks, and force-push/deletion restrictions.*
+
 ### Local gate evidence (real, sanitized)
 
 - Blocked run summary: `docs/evidence/local-gate-blocked.txt`
