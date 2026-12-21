@@ -80,6 +80,7 @@ flowchart TD
 - Gate engine: `scripts/security_gate.py`
 - **Fail-closed:** if an enabled scanner report is missing or cannot be evaluated, the gate fails.
 - **Manifest binding:** CI generates `reports/manifest.json` (build, commit SHA, policy SHA256); gate can require/validate it (`--manifest ... --require-manifest`) to reject stale/mismatched reports.
+- **Exception enforcement:** approved exceptions in `security/exceptions/exceptions.yml` must have owner/approver/justification/expiry; expired or invalid approved exceptions fail the gate (template entries are ignored).
 - **Severity-based blocking:** e.g. any Gitleaks secret blocks; Semgrep ERROR blocks; Trivy HIGH/CRITICAL blocks; Checkov MEDIUM+ / high-risk checks block; ZAP medium/high blocks (per policy).
 - **Exit codes:** `0` pass, `1` blocked, `2` config/tool error.
 
