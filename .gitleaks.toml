@@ -39,10 +39,17 @@ regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
 secret_group = 1
 
 [allowlist]
+description = "Ignore generated/vendor paths and intentional demo-vulnerability fixtures (tracked for portfolio evidence). New secrets outside these paths are still blocked."
 paths = [
   ".git/",
   "reports/",
   "node_modules/",
   ".venv/",
   ".secrets.baseline",
+  '''03-IaC/terraform/main\.tf''',
+  '''03-IaC/terraform/secure-main\.tf''',
+  '''03-IaC/vault/config\.hcl''',
+  '''06-Application-Security/''',
+  '''application/backend/app\.py''',
+  '''application/frontend/''',
 ]
