@@ -103,7 +103,7 @@ jobs:
       - name: Prepare reports dir
         run: mkdir -p reports
       - name: Run Trivy FS scan
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: fs
           scan-ref: .
@@ -169,7 +169,7 @@ jobs:
       - name: Run security gate
         run: |
           python scripts/security_gate.py \
-            --policy security/policies/security-policy.yml \
+            --policy security/policies/security-policy.ci.yml \
             --reports reports \
             --build ${{ github.run_number }}
       - name: Upload gate report
