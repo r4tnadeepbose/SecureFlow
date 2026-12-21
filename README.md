@@ -103,12 +103,22 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 ## Evidence
 
-- Real local blocked run (sanitized): `docs/evidence/local-gate-blocked.txt`
-- Real local gate-pass run (clean fixtures): `docs/evidence/local-gate-pass.txt`
-- Sanitized gate JSON summaries: `docs/evidence/local-gate-blocked-summary.json`, `docs/evidence/local-gate-pass-summary.json`
-- Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
+### PR blocked by security check (real)
 
-Still recommended for maximum credibility: GitHub Actions blocked→fixed PR screenshots, Jenkins stage view, and branch protection screenshot.
+![PR blocked by Gitleaks secret scan](docs/evidence/pr-blocked-gitleaks-secret.png)
+
+*Proof: a PR containing an intentional secret was blocked — Gitleaks failed, downstream scans/gate were skipped, and merge was blocked by required review/checks.*
+
+### Local gate evidence (real, sanitized)
+
+- Blocked run summary: `docs/evidence/local-gate-blocked.txt`
+- Blocked gate JSON: `docs/evidence/local-gate-blocked-summary.json`
+- Passing gate run (clean fixtures): `docs/evidence/local-gate-pass.txt`
+- Passing gate JSON: `docs/evidence/local-gate-pass-summary.json`
+
+Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
+
+**Lesson shown by the demo:** removing a leaked secret in a new commit is not enough if it remains in git history — rotate the secret and rewrite/clean history.
 
 ## Governance / Docs
 
