@@ -1,4 +1,3 @@
-[rules]
 # SecureFlow - Gitleaks configuration (root)
 # Scans for exposed secrets committed to the repository.
 
@@ -41,19 +40,23 @@ secret_group = 1
 [allowlist]
 description = "Ignore generated/vendor paths and intentional demo-vulnerability fixtures/docs that contain example patterns. New secrets outside these paths are still blocked."
 paths = [
-  ".git/",
-  "reports/",
-  "node_modules/",
-  ".venv/",
-  ".secrets.baseline",
-  "demo/fixtures/",
-  "docs/evidence/",
-  "02-Git/README.md",
-  "03-IaC/",
-  "06-Application-Security/",
-  "JENKINS_DEMO.md",
-  "scripts/pre-commit-scan.sh",
-  "scripts/scan-secrets.py",
-  "scripts/scan-secrets.sh",
-  ".gitleaks.toml",
+  '''\.git/''',
+  '''reports/''',
+  '''node_modules/''',
+  '''\.venv/''',
+  '''__pycache__/''',
+  '''\.secrets\.baseline''',
+  '''\.env\.example''',
+  '''demo/fixtures/''',
+  '''docs/evidence/''',
+  '''02-Git/README\.md''',
+  '''03-IaC/''',
+  '''05-Kubernetes/README\.md''',
+  '''05-Kubernetes/external-secret\.yaml''',
+  '''06-Application-Security/''',
+  '''JENKINS_DEMO\.md''',
+  '''scripts/pre-commit-scan\.sh''',
+  '''scripts/scan-secrets\.py''',
+  '''scripts/scan-secrets\.sh''',
+  '''\.gitleaks\.toml''',
 ]
