@@ -35,6 +35,23 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+  build:
+    name: Build & Test (Maven/Java) + Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Maven build + test
+        run: mvn -B test
+      - name: PMD report
+        run: mvn -B pmd:pmd || true
+      - name: Docker build
+        run: docker build -t secureflow-app:ci -f docker/Dockerfile .
+
   secret-scan:
     name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
@@ -124,11 +141,20 @@ jobs:
           path: reports/trivy-fs-results.json
 
   iac-scan:
-    name: IaC Scan (Checkov)
+    name: IaC Scan (Checkov + Terraform Validate)
     needs: secret-scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Terraform fmt/validate (clean baseline)
+        working-directory: terraform
+        run: |
+          terraform fmt -check || true
+          terraform init -backend=false
+          terraform validate
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -153,7 +179,7 @@ jobs:
 
   security-gate:
     name: Security Gate Evaluation
-    needs: [tests, secret-scan, sast, sca, iac-scan]
+    needs: [tests, build, secret-scan, sast, sca, iac-scan]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
