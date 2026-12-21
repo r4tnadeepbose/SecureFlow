@@ -14,10 +14,12 @@ Exit codes:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 try:
     import yaml
@@ -36,8 +38,11 @@ def load_yaml(path):
 def load_json(path):
     if not os.path.exists(path):
         return None
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as exc:  # noqa: BLE001
+        return {"__parse_error__": str(exc)}
 
 
 def now_iso():
@@ -302,6 +307,15 @@ def run_gate(policy_path, reports_dir, build_number):
 
         if results is None:
             gate_result = missing_report_result(stage_key, stage_cfg.get("tool", stage_key), res_file)
+        elif isinstance(results, dict) and "__parse_error__" in results:
+            gate_result = GateResult(
+                stage_key,
+                stage_cfg.get("tool", stage_key),
+                False,
+                [{"rule": "invalid-report", "message": f"Report could not be parsed: {results['__parse_error__']}", "severity": "CRITICAL"}],
+                1,
+                0,
+            )
         else:
             try:
                 gate_result = evaluators[stage_key](results, stage_cfg)
@@ -334,10 +348,12 @@ def run_gate(policy_path, reports_dir, build_number):
             f"blocked={gate_result.blocked_count} reported={gate_result.reported_count}"
         )
 
+    policy_hash = hashlib.sha256(Path(policy_path).read_bytes()).hexdigest() if Path(policy_path).exists() else None
     gate_report = {
         "build_number": build_number,
         "evaluated_at": now_iso(),
         "policy": policy_path,
+        "policy_sha256": policy_hash,
         "overall_passed": overall_passed,
         "total_blocked": total_blocked,
         "total_reported": total_reported,

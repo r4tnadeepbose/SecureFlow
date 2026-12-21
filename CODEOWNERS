@@ -1,0 +1,13 @@
+# Security-sensitive paths require security review.
+# Replace @r4tnadeepbose with your real GitHub team/users when collaborating.
+
+/.github/workflows/ @r4tnadeepbose
+/Jenkinsfile @r4tnadeepbose
+/security/ @r4tnadeepbose
+/scripts/security_gate.py @r4tnadeepbose
+/scripts/scan-secrets.py @r4tnadeepbose
+/.gitleaks.toml @r4tnadeepbose
+/.pre-commit-config.yaml @r4tnadeepbose
+/terraform/ @r4tnadeepbose
+/k8s/ @r4tnadeepbose
+/docker/ @r4tnadeepbose

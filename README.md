@@ -2,7 +2,7 @@
 
 ## What is this?
 
-SecureFlow is a DevSecOps portfolio project built around a 3-tier web application (React frontend, FastAPI backend, PostgreSQL). It demonstrates how security checks can be integrated across the SDLC: pre-commit secret scanning, CI security scans, policy-based gating, container/IaC scanning, and DAST against a running staging app.
+SecureFlow is a DevSecOps portfolio project built around a small demo app (minimal React UI, FastAPI API, PostgreSQL). It demonstrates how security checks can be integrated across the SDLC: pre-commit secret scanning, CI security scans, policy-based gating, container/IaC scanning, and an OWASP ZAP baseline (passive) scan against a running staging app.
 
 This repo is a **working demo + reference implementation** (not a production-deployed system). The goal is to show enforceable security controls with real scan output and clear pass/fail decisions.
 
@@ -14,7 +14,7 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Insecure code patterns | Flags SQLi/eval/XSS-style patterns in Python code | Semgrep (custom rules) |
 | Vulnerable dependencies | Detects known CVEs in dependencies/filesystem packages | Trivy FS |
 | Misconfigured infrastructure | Detects risky Terraform settings (public S3, wildcard IAM, open SG, etc.) | Checkov |
-| Runtime web risks | Baseline DAST scan against the running staging app | OWASP ZAP Baseline |
+| Runtime web risks | Passive baseline scan against a running staging app (not full active DAST) | OWASP ZAP Baseline |
 
 ## Architecture (What runs where)
 
@@ -79,12 +79,17 @@ Run locally (if Maven is installed): `mvn -B test package`
 git clone https://github.com/r4tnadeepbose/SecureFlow.git
 cd SecureFlow
 
-# 2) Run local security scans (Windows)
+# 2) Run unit tests (gate logic)
+python -m unittest discover -s tests -v
+
+# 3) Run local security scans (Windows)
 .\scripts\run-scans.ps1 all
 
-# 3) Run the security gate against reports
+# 4) Evaluate the security gate against reports
 python scripts/security_gate.py --policy security/policies/security-policy.yml --reports reports --build local
 ```
+
+Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 ## Demo Scenarios (What to show)
 
@@ -98,17 +103,25 @@ python scripts/security_gate.py --policy security/policies/security-policy.yml -
 
 ## Evidence to Capture (for interviews)
 
+- Unit test output: `python -m unittest discover -s tests -v` (gate fail-closed behavior)
 - Gitleaks/Semgrep/Trivy/Checkov JSON reports (`reports/`)
-- `reports/security-gate-report.json` and `security-gate-summary.txt`
-- A failed CI run (blocked by a real finding) and a passing run after remediation
+- `reports/security-gate-report.json` and `security-gate-summary.txt` (includes policy SHA256)
+- A failed CI run (blocked by a real finding) and a passing run after remediation (capture screenshots/logs in `docs/evidence/`)
 - Jenkins console output / stage view (when Jenkins is running)
+
+## Governance / Docs
+
+- `CODEOWNERS` protects security-sensitive paths (gate, workflows, policy, IaC, Docker/K8s).
+- `docs/threat-model.md` documents demo-scope threats and trust boundaries.
+- `security/exceptions/exceptions.yml` is a time-bound suppression template (owner/approver/expiry).
+- Branch protection / required checks must be enabled in GitHub repo settings (not enforceable by code alone).
 
 ## Known Limitations (Honest)
 
 - Jenkins pipeline is provided as a runnable demo configuration; live Jenkins execution evidence should be captured when running it.
 - GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Jenkins includes deploy/DAST stages for a local/staging demo.
-- The "production deployment" stage is a manual-approval placeholder; real deployment would target a controlled environment with approved credentials.
-- ZAP baseline is passive/baseline scanning; authenticated/active DAST requires additional app-specific configuration.
+- The "production deployment" stage is a manual-approval placeholder; real deployment would target a controlled environment with approved credentials. No production environment is deployed by this repo.
+- ZAP baseline is passive scanning only (spider + passive rules). Authenticated/active DAST requires app-specific scope/auth config and should never target production.
 - Some infrastructure/K8s/Vault components are reference configs and should be validated in a real cluster/environment before calling them production-ready.
 
 ## Reference

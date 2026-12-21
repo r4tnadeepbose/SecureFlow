@@ -48,6 +48,13 @@ pipeline {
             }
         }
 
+        stage('Gate Unit Tests') {
+            steps {
+                sh 'python3 -m pip install pyyaml >/dev/null || true'
+                sh 'python3 -m unittest discover -s tests -v'
+            }
+        }
+
         stage('Maven Validate') {
             steps {
                 sh 'mvn -B -e validate'
