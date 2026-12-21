@@ -16,29 +16,29 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Misconfigured infrastructure | Detects risky Terraform settings (public S3, wildcard IAM, open SG, etc.) | Checkov |
 | Runtime web risks | Passive baseline scan against a running staging app (not full active DAST) | OWASP ZAP Baseline |
 
-## DevOps Workflow (Tools Covered)
+## DevSecOps Workflow (Tools Covered)
 
 | Stage | Tool(s) | Where in this repo |
 |---|---|---|
 | Version control & branching | Git, GitHub | `.gitignore`, `.github/workflows/`, `CODEOWNERS`, `docs/evidence/` PR screenshots |
-| CI/CD automation | Jenkins, GitHub Actions | `Jenkinsfile`, `.github/workflows/ci-security.yml` |
-| Build & test | Maven, Java (JDK), PMD | `pom.xml`, `src/main/java`, `src/test/java` (`mvn -B test`) |
+| CI/CD automation | GitHub Actions | `.github/workflows/ci-security.yml` |
+| Build & test | Python unittest, Docker build | `tests/`, `docker/Dockerfile` |
 | Code/dependency/IaC/container scanning | Gitleaks, Semgrep, Trivy, Checkov | `scripts/security_gate.py`, `security/policies/`, `security/semgrep/` |
 | Containerization | Docker | `docker/Dockerfile`, `docker-compose.yml` |
 | SBOM + supply chain | Trivy (CycloneDX SBOM), Cosign (keyless signing) | CI job `SBOM + Image Scan + Sign` (artifacts: `sbom.cdx.json`, `sbom.cdx.bundle`) |
 | Infrastructure as Code | Terraform | `terraform/main.tf` (clean baseline), `demo/fixtures/terraform-insecure.tf` (demo) |
+| Runtime / DAST demo | OWASP ZAP, Docker Compose, kind/kubectl | `docker-compose.yml`, `k8s/demo/kind-demo.yaml`, `docs/evidence/` |
 | Monitoring & observability (reference) | Prometheus, Grafana | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml` |
 
-**Flow:** code/branch → PR/CI trigger → build+test (Maven/Java) + security scans → gate decision → container build/scan → staging deploy + ZAP baseline → manual approval → deploy (demo placeholder). Prometheus/Grafana configs are included as reference monitoring setup.
+**Flow:** code/branch → PR/CI trigger → unit tests + action-pin check + security scans → gate decision → Docker build + image scan/SBOM/sign → local staging/kind deploy proof + ZAP baseline (manual/local evidence). Prometheus/Grafana configs are included as reference monitoring setup.
 
 ## Architecture (What runs where)
 
 | Component | Role |
 |---|---|
-| **GitHub Actions** (`.github/workflows/ci-security.yml`) | Primary automated security CI for push/PR (no AWS required): Gitleaks, Semgrep, Trivy FS, Checkov, Security Gate. |
-| **Jenkins** (`Jenkinsfile`) | Full CI/CD orchestrator demo: Maven lifecycle + security scans + image build/scan + staging deploy + ZAP + manual approval. |
-| **Security Gate** (`scripts/security_gate.py`) | Single policy decision point. Reads scanner JSON reports, applies `security/policies/security-policy.yml`, fails closed on missing reports / evaluation errors. |
-| **Local runner** (`scripts/run-scans.ps1`) | Windows-friendly local scans (no Jenkins/Docker required for basic scans). |
+| **GitHub Actions** (`.github/workflows/ci-security.yml`) | Primary automated security CI for push/PR (no AWS required): action-pin check, unit tests, Gitleaks, Semgrep, Trivy FS, Checkov, Security Gate, SBOM/image scan/sign. |
+| **Security Gate** (`scripts/security_gate.py`) | Single policy decision point. Reads scanner JSON reports, applies policy, fails closed on missing/invalid reports, validates manifest/exception rules. |
+| **Local runner** (`scripts/run-scans.ps1`) | Windows-friendly local scans (no cloud required for basic scans). |
 
 **Scan scope (clean vs demo):** CI blocking scans target `application/` and `terraform/` (clean paths). Intentionally vulnerable demos are kept in `demo/fixtures/` for evidence/training.
 
@@ -84,12 +84,13 @@ flowchart TD
 - **Severity-based blocking:** e.g. any Gitleaks secret blocks; Semgrep ERROR blocks; Trivy HIGH/CRITICAL blocks; Checkov MEDIUM+ / high-risk checks block; ZAP medium/high blocks (per policy).
 - **Exit codes:** `0` pass, `1` blocked, `2` config/tool error.
 
-## Maven (Build Lifecycle Demo)
+## Local Validation
 
-The primary app is Python/React. This repo also includes a minimal Java module (`src/main/java`, `pom.xml`) to demonstrate Maven lifecycle and reporting in Jenkins:
-
-`validate -> compile -> test -> package` (+ PMD report).  
-Run locally (if Maven is installed): `mvn -B test package`
+```bash
+python -m unittest discover -s tests -v
+python scripts/check_action_pins.py
+docker build -t secureflow-app:local -f docker/Dockerfile .
+```
 
 ## Quick Start (Local)
 
@@ -184,11 +185,9 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 
 ## Known Limitations (Honest)
 
-- Jenkins pipeline is provided as a runnable demo configuration; live Jenkins execution evidence should be captured when running it.
-- GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Jenkins includes deploy/DAST stages for a local/staging demo.
-- The "production deployment" stage is a manual-approval placeholder; real deployment would target a controlled environment with approved credentials. No production environment is deployed by this repo.
+- GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Deployment proof is local (`docker compose` / `kind`) with evidence, not a production environment.
 - ZAP baseline is passive scanning only (spider + passive rules). Authenticated/active DAST requires app-specific scope/auth config and should never target production.
-- Some infrastructure/K8s/Vault components remain reference configs; a minimal local `kind` deployment proof exists (`k8s/demo/kind-demo.yaml` + evidence), but this is not a production-grade cluster deployment.
+- Some infrastructure/K8s/Vault/monitoring components remain reference configs; a minimal local `kind` deployment proof exists (`k8s/demo/kind-demo.yaml` + evidence), but this is not a production-grade cluster deployment.
 
 ## Reference
 

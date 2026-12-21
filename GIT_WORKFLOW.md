@@ -210,7 +210,7 @@ git rebase --abort
 ## 6. Git Workflow in SecureFlow
 
 ```
-Developer Workstation              GitHub                  Jenkins
+Developer Workstation              GitHub                  CI (GitHub Actions)
 ─────────────                      ────────                 ────────
 git init                            │                              │
 git add .                           │                              │

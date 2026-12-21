@@ -2,7 +2,6 @@
 # Replace @r4tnadeepbose with your real GitHub team/users when collaborating.
 
 /.github/workflows/ @r4tnadeepbose
-/Jenkinsfile @r4tnadeepbose
 /security/ @r4tnadeepbose
 /scripts/security_gate.py @r4tnadeepbose
 /scripts/scan-secrets.py @r4tnadeepbose
