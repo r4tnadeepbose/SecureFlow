@@ -125,6 +125,14 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 *Proof: `main` is protected with PR requirements, status checks, and force-push/deletion restrictions.*
 
+### Clean CI run passed (real)
+
+| Clean PR checks |
+|:--:|
+| <img src="docs/evidence/pr-clean-ci-passed.png" alt="Clean CI run with all checks passed" width="720" /> |
+
+*Proof: a clean PR passed Gate Unit Tests, Gitleaks, Semgrep, Checkov, Trivy FS, and the Security Gate.*
+
 ### Local gate evidence (real, sanitized)
 
 - Blocked run summary: `docs/evidence/local-gate-blocked.txt`
