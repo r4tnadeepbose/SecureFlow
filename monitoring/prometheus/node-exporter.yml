@@ -1,0 +1,34 @@
+# SecureFlow - Node Exporter Configuration
+# ========================================
+# Node Exporter exposes system-level metrics:
+# - CPU usage
+# - Memory usage
+# - Disk I/O
+# - Network statistics
+# - System load
+# - File system metrics
+
+# Run as: docker run -d -p 9100:9100 --name node-exporter \
+#   -v /proc:/host/proc:ro \
+#   -v /sys:/host/sys:ro \
+#   -v /:/rootfs:ro \
+#   prom/node-exporter --path.procfs=/host/proc --path.sysfs=/host/sys --collector.filesystem.ignored-mount-points="^/(sys|proc|dev|host|etc)($$|/)"
+
+# Scrape config for Node Exporter (added to prometheus.yml):
+# - job_name: 'node-exporter'
+#   static_configs:
+#     - targets:
+#         - 'node-exporter:9100'
+
+# Metrics exposed by Node Exporter:
+# - node_cpu_seconds_total
+# - node_memory_MemAvailable_bytes
+# - node_memory_MemTotal_bytes
+# - node_disk_io_now
+# - node_network_receive_bytes_total
+# - node_network_transmit_bytes_total
+# - node_load1
+# - node_load5
+# - node_load15
+# - node_filesystem_size_bytes
+# - node_filesystem_free_bytes

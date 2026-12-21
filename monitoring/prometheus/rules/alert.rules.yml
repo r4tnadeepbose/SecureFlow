@@ -1,0 +1,111 @@
+# SecureFlow - Prometheus Alerting Rules
+# ======================================
+
+groups:
+  # =========================================================================
+  # 1. Application Health Alerts
+  # =========================================================================
+  - name: secureflow-app-alerts
+    rules:
+      - alert: SecureFlowAppDown
+        expr: up{job="secureflow-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: secureflow-app
+        annotations:
+          summary: "SecureFlow application is down"
+          description: "The SecureFlow application at {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: SecureFlowAppHighLatency
+        expr: rate(http_request_duration_seconds_sum{job="secureflow-app"}[5m]) / rate(http_request_duration_seconds_count{job="secureflow-app"}[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          service: secureflow-app
+        annotations:
+          summary: "SecureFlow high response latency"
+          description: "Average response time is {{ $value }}s, exceeding 0.5s threshold."
+
+  # =========================================================================
+  # 2. Node Exporter - System Alerts
+  # =========================================================================
+  - name: node-exporter-alerts
+    rules:
+      - alert: NodeHighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle",job="node-exporter"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is above 80% on node {{ $labels.instance }}."
+
+      - alert: NodeHighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 85% on node {{ $labels.instance }}."
+
+      - alert: NodeHighDiskUsage
+        expr: (node_filesystem_size_bytes{job="node-exporter",fstype!~"tmpfs|fusectl"} - node_filesystem_free_bytes{job="node-exporter",fstype!~"tmpfs|fusectl"}) / node_filesystem_size_bytes{job="node-exporter",fstype!~"tmpfs|fusectl"} * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }}"
+          description: "Disk usage is above 90% on {{ $labels.instance }}."
+
+  # =========================================================================
+  # 3. Security Scan Alerts
+  # =========================================================================
+  - name: security-scan-alerts
+    rules:
+      - alert: CriticalSecurityFinding
+        expr: security_scan_blocked_count > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical security finding detected"
+          description: "A critical security vulnerability was found in build {{ $labels.build_number }}."
+
+      - alert: BuildBlockedBySecurityGate
+        expr: security_gate_passed == 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Build blocked by security gate"
+          description: "Build {{ $labels.build_number }} was blocked by the security gate."
+
+  # =========================================================================
+  # 4. Docker Container Alerts
+  # =========================================================================
+  - name: container-alerts
+    rules:
+      - alert: ContainerHighMemory
+        expr: container_memory_usage_bytes{job="cadvisor"} / container_spec_memory_limit_bytes{job="cadvisor"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container high memory usage"
+          description: "Container {{ $labels.name }} is using over 90% of its memory limit."
+
+  # =========================================================================
+  # 5. Push Gateway Alerts (Ephemeral Jobs)
+  # =========================================================================
+  - name: pushgateway-alerts
+    rules:
+      - alert: PushGatewayJobMissing
+        expr: absent(up{job="pushgateway"} == 1)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Push Gateway not reachable"
+          description: "The Push Gateway target is not being scraped by Prometheus."

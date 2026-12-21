@@ -1,0 +1,119 @@
+# SecureFlow - Monitoring Stack (Prometheus + Grafana)
+# Run the full observability stack locally for demos
+
+version: "3.8"
+
+services:
+  # =========================================================================
+  # Prometheus - TSDB, scraping, rule evaluation
+  # =========================================================================
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: secureflow-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  # =========================================================================
+  # Node Exporter - System metrics (CPU, memory, disk, network)
+  # =========================================================================
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: secureflow-node-exporter
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)'
+    restart: unless-stopped
+
+  # =========================================================================
+  # cAdvisor - Container metrics
+  # =========================================================================
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: secureflow-cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    restart: unless-stopped
+
+  # =========================================================================
+  # Push Gateway - Ephemeral job metrics
+  # =========================================================================
+  pushgateway:
+    image: prom/pushgateway:latest
+    container_name: secureflow-pushgateway
+    ports:
+      - "9091:9091"
+    restart: unless-stopped
+
+  # =========================================================================
+  # Alertmanager - Alert routing and notifications
+  # =========================================================================
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: secureflow-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    restart: unless-stopped
+
+  # =========================================================================
+  # Grafana - Visualization dashboards
+  # =========================================================================
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: secureflow-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana/dashboard.json:/etc/grafana/provisioning/dashboards/secureflow.json:ro
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+
+  # =========================================================================
+  # Postgres Exporter - SQL database metrics
+  # =========================================================================
+  postgres-exporter:
+    image: prom/postgres-exporter:latest
+    container_name: secureflow-postgres-exporter
+    ports:
+      - "9187:9187"
+    environment:
+      - DATA_SOURCE_NAME=postgresql://secureflow:secureflow@db:5432/secureflow?sslmode=disable
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

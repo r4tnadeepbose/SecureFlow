@@ -1,0 +1,51 @@
+# SecureFlow - Alertmanager Configuration
+# ========================================
+
+global:
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'secureflow-alerts@example.com'
+  smtp_auth_username: 'alerts'
+  smtp_auth_password: 'password'
+
+route:
+  group_by: ['alertname', 'cluster', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  receiver: 'secureflow-team'
+  routes:
+    - match:
+        severity: critical
+      receiver: 'security-lead'
+    - match:
+        severity: warning
+      receiver: 'dev-team'
+
+receivers:
+  - name: 'secureflow-team'
+    email_configs:
+      - to: 'dev-team@secureflow.example'
+    slack_configs:
+      - channel: '#secureflow-devsecops'
+        message: '{{ .CommonAnnotations.summary }}'
+
+  - name: 'security-lead'
+    email_configs:
+      - to: 'security-lead@secureflow.example'
+    slack_configs:
+      - channel: '#secureflow-security'
+        message: '🚨 CRITICAL: {{ .CommonAnnotations.summary }}\n{{ .CommonAnnotations.description }}'
+
+  - name: 'dev-team'
+    email_configs:
+      - to: 'dev-team@secureflow.example'
+    slack_configs:
+      - channel: '#secureflow-devsecops'
+        message: '⚠️ WARNING: {{ .CommonAnnotations.summary }}'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'cluster', 'instance']

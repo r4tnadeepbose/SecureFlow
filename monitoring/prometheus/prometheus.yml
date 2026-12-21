@@ -1,30 +1,91 @@
-# SecureFlow - Prometheus configuration
+# SecureFlow - Prometheus Configuration
+# ======================================
+# Prometheus scrape configuration with:
+# - Node Exporter (system metrics)
+# - Push Gateway (ephemeral jobs)
+# - Alertmanager (alerting)
+# - cAdvisor (container metrics)
+# - SQL metrics scraping
+
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    monitor: 'secureflow-monitor'
+    environment: 'production'
+    team: 'platform-security'
 
-scrape_configs:
-  # Prometheus self-monitoring
-  - job_name: "prometheus"
-    static_configs:
-      - targets: ["localhost:9090"]
-
-  # FastAPI application metrics endpoint
-  - job_name: "secureflow-app"
-    static_configs:
-      - targets: ["app:8000"]
-    metrics_path: /metrics
-    scrape_interval: 10s
-
-  # Kubernetes cAdvisor / node exporter (example)
-  - job_name: "kubernetes-nodes"
-    static_configs:
-      - targets: ["node-exporter:9100"]
-
+# Alertmanager configuration
 alerting:
   alertmanagers:
     - static_configs:
-        - targets: ["alertmanager:9093"]
+        - targets:
+            - alertmanager:9093
+  alert_relabel_configs:
+    - source_labels: [job]
+      target_label: job
+      replacement: 'secureflow'
 
+# Rule files
 rule_files:
-  - "rules/*.yml"
+  - "rules/alert.rules.yml"
+
+# Scrape configurations
+scrape_configs:
+
+  # =========================================================================
+  # 1. Prometheus self-monitoring
+  # =========================================================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets:
+          - 'localhost:9090'
+
+  # =========================================================================
+  # 2. Node Exporter - System metrics (CPU, memory, disk, network)
+  # =========================================================================
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets:
+          - 'node-exporter:9100'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'secureflow-node'
+
+  # =========================================================================
+  # 3. cAdvisor - Container metrics
+  # =========================================================================
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets:
+          - 'cadvisor:8080'
+
+  # =========================================================================
+  # 4. SecureFlow Application - App metrics
+  # =========================================================================
+  - job_name: 'secureflow-app'
+    static_configs:
+      - targets:
+          - 'secureflow-app:8000'
+    metrics_path: /metrics
+    scrape_interval: 10s
+
+  # =========================================================================
+  # 5. Push Gateway - Ephemeral/short-lived jobs
+  # =========================================================================
+  - job_name: 'pushgateway'
+    honor_labels: true
+    static_configs:
+      - targets:
+          - 'pushgateway:9091'
+
+  # =========================================================================
+  # 6. SQL Database - System metrics via SQL queries
+  # =========================================================================
+  - job_name: 'sql-metrics'
+    static_configs:
+      - targets:
+          - 'postgres-exporter:9187'
+    scrape_interval: 30s

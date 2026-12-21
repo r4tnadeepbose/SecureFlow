@@ -1,5 +1,12 @@
-# SecureFlow - Grafana datasource (Prometheus)
+# SecureFlow - Grafana Datasource Configuration
+# ============================================
+# Configures Prometheus as the data source for Grafana.
+# Applied automatically via Grafana provisioning.
+
 apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
 
 datasources:
   - name: Prometheus
@@ -7,4 +14,15 @@ datasources:
     access: proxy
     url: http://prometheus:9090
     isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: "15s"
+      httpMethod: "POST"
+    editable: true
+
+  - name: Pushgateway
+    type: prometheus
+    access: proxy
+    url: http://pushgateway:9091
+    isDefault: false
     editable: true
