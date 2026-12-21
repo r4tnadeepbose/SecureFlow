@@ -157,6 +157,41 @@ class SecurityGateTests(unittest.TestCase):
             r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--manifest", str(manifest), "--require-manifest"], cwd=str(ROOT), capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_expired_approved_exception_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            ex = rd / "exceptions.yml"
+            ex.write_text('''exceptions:
+  - id: EX-1
+    tool: semgrep
+    justification: test
+    approver: sec
+    requested_by: dev
+    expires_at: "2000-01-01"
+    status: approved
+''', encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--exceptions", str(ex)], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("expired", (r.stdout + r.stderr).lower())
+
+    def test_template_exception_does_not_fail(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            ex = rd / "exceptions.yml"
+            ex.write_text('''exceptions:
+  - id: EX-1
+    tool: semgrep
+    justification: example
+    approver: sec
+    requested_by: dev
+    expires_at: "2000-01-01"
+    status: template
+''', encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--exceptions", str(ex)], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

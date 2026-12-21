@@ -404,6 +404,40 @@ def validate_manifest(manifest_path, policy_path, build_number, require_manifest
     return True, None
 
 
+def validate_exceptions(exceptions_path, require_file=False):
+    if not exceptions_path:
+        return True, None
+    if not os.path.exists(exceptions_path):
+        if require_file:
+            return False, f"Exceptions file not found: {exceptions_path}"
+        return True, None
+    try:
+        data = load_yaml(exceptions_path)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"Exceptions file invalid: {exc}"
+    items = (data or {}).get("exceptions", []) if isinstance(data, dict) else []
+    if not isinstance(items, list):
+        return False, "Exceptions file invalid: 'exceptions' must be a list"
+    today = datetime.now(timezone.utc).date()
+    for i, ex in enumerate(items):
+        if not isinstance(ex, dict):
+            return False, f"Exception[{i}] must be a mapping"
+        status = str(ex.get("status", "approved")).strip().lower()
+        if status in ("template", "revoked", "expired", "draft"):
+            continue
+        required = ["id", "tool", "justification", "approver", "requested_by", "expires_at"]
+        missing = [k for k in required if not str(ex.get(k, "")).strip()]
+        if missing:
+            return False, f"Exception {ex.get('id', i)} missing fields: {', '.join(missing)}"
+        try:
+            expires = datetime.strptime(str(ex["expires_at"]).strip(), "%Y-%m-%d").date()
+        except Exception:
+            return False, f"Exception {ex.get('id', i)} has invalid expires_at (expected YYYY-MM-DD)"
+        if expires < today:
+            return False, f"Exception {ex.get('id', i)} is expired ({ex['expires_at']})"
+    return True, None
+
+
 def main():
     parser = argparse.ArgumentParser(description="SecureFlow Security Gate Engine")
     parser.add_argument("--policy", required=True)
@@ -411,6 +445,8 @@ def main():
     parser.add_argument("--build", default="local")
     parser.add_argument("--manifest", help="Optional manifest.json to validate (binds report to policy/build)")
     parser.add_argument("--require-manifest", action="store_true", help="Fail if manifest is missing/invalid")
+    parser.add_argument("--exceptions", default=os.path.join("security", "exceptions", "exceptions.yml"), help="Path to exceptions YAML (validated for expiry/required fields)")
+    parser.add_argument("--require-exceptions-file", action="store_true", help="Fail if exceptions file is missing")
     args = parser.parse_args()
     if not os.path.exists(args.policy):
         print(f"[SECURITY GATE] Policy not found: {args.policy}", file=sys.stderr)
@@ -418,6 +454,10 @@ def main():
     ok, err = validate_manifest(args.manifest, args.policy, args.build, args.require_manifest)
     if not ok:
         print(f"[SECURITY GATE] Manifest validation failed: {err}", file=sys.stderr)
+        sys.exit(2)
+    ok, err = validate_exceptions(args.exceptions, args.require_exceptions_file)
+    if not ok:
+        print(f"[SECURITY GATE] Exceptions validation failed: {err}", file=sys.stderr)
         sys.exit(2)
     sys.exit(run_gate(args.policy, args.reports, args.build))
 

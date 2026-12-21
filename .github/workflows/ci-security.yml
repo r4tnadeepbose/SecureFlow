@@ -216,7 +216,8 @@ jobs:
             --policy security/policies/security-policy.ci.yml \
             --reports reports \
             --build ${{ github.run_number }} \
-            --manifest reports/manifest.json --require-manifest
+            --manifest reports/manifest.json --require-manifest \
+            --exceptions security/exceptions/exceptions.yml
       - name: Upload gate report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
