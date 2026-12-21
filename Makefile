@@ -1,7 +1,7 @@
 # SecureFlow - Makefile
 # Unified local entrypoints (Linux/macOS; Windows can use scripts/run-scans.ps1).
 
-.PHONY: help test scan-secrets scan-sast scan-sca scan-iac gate scan-all clean
+.PHONY: help test scan-secrets scan-sast scan-sca scan-iac gate scan-all demo clean
 
 help:
 	@echo "Targets: test, scan-secrets, scan-sast, scan-sca, scan-iac, gate, scan-all, clean"
@@ -29,6 +29,11 @@ gate:
 	python scripts/security_gate.py --policy security/policies/security-policy.yml --reports reports --build local
 
 scan-all: scan-secrets scan-sast scan-sca scan-iac gate
+
+demo:
+	python -m unittest discover -s tests -v
+	python scripts/check_action_pins.py
+	@echo "Run local scans with: make scan-all (tools required) or .\\scripts\\run-scans.ps1 all on Windows"
 
 clean:
 	rm -rf reports .pytest_cache __pycache__ target
