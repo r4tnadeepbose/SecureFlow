@@ -126,6 +126,37 @@ class SecurityGateTests(unittest.TestCase):
             report = json.loads((rd / "security-gate-report.json").read_text(encoding="utf-8"))
             self.assertFalse(report["stages"]["dependency"]["passed"])
 
+    def test_manifest_policy_hash_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            manifest = rd / "manifest.json"
+            manifest.write_text(json.dumps({"policy_sha256": "wrong", "build_number": "test"}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--manifest", str(manifest), "--require-manifest"], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("Policy hash mismatch", r.stdout + r.stderr)
+
+    def test_manifest_build_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            policy_hash = __import__('hashlib').sha256(POLICY.read_bytes()).hexdigest()
+            manifest = rd / "manifest.json"
+            manifest.write_text(json.dumps({"policy_sha256": policy_hash, "build_number": "other"}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--manifest", str(manifest), "--require-manifest"], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("Build number mismatch", r.stdout + r.stderr)
+
+    def test_manifest_valid_allows_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            policy_hash = __import__('hashlib').sha256(POLICY.read_bytes()).hexdigest()
+            manifest = rd / "manifest.json"
+            manifest.write_text(json.dumps({"policy_sha256": policy_hash, "build_number": "test"}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--manifest", str(manifest), "--require-manifest"], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

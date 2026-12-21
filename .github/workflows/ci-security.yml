@@ -194,12 +194,29 @@ jobs:
           python-version: "3.11"
       - name: Install PyYAML
         run: pip install pyyaml
+      - name: Create scan manifest
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, time
+          policy='security/policies/security-policy.ci.yml'
+          manifest={
+            'build_number': os.environ.get('GITHUB_RUN_NUMBER','local'),
+            'commit_sha': os.environ.get('GITHUB_SHA',''),
+            'policy': policy,
+            'policy_sha256': hashlib.sha256(open(policy,'rb').read()).hexdigest(),
+            'generated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+          }
+          os.makedirs('reports', exist_ok=True)
+          open('reports/manifest.json','w',encoding='utf-8').write(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest, indent=2))
+          PY
       - name: Run security gate
         run: |
           python scripts/security_gate.py \
             --policy security/policies/security-policy.ci.yml \
             --reports reports \
-            --build ${{ github.run_number }}
+            --build ${{ github.run_number }} \
+            --manifest reports/manifest.json --require-manifest
       - name: Upload gate report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
