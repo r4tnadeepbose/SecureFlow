@@ -384,14 +384,40 @@ def run_gate(policy_path, reports_dir, build_number):
     return 0 if overall_passed else 1
 
 
+def validate_manifest(manifest_path, policy_path, build_number, require_manifest):
+    if not manifest_path:
+        if require_manifest:
+            return False, "Manifest required but not provided"
+        return True, None
+    manifest = load_json(manifest_path)
+    if manifest is None:
+        return (False, f"Manifest not found: {manifest_path}") if require_manifest else (True, None)
+    if isinstance(manifest, dict) and "__parse_error__" in manifest:
+        return False, f"Manifest invalid JSON: {manifest['__parse_error__']}"
+    expected_hash = hashlib.sha256(Path(policy_path).read_bytes()).hexdigest()
+    manifest_hash = manifest.get("policy_sha256")
+    if manifest_hash and manifest_hash != expected_hash:
+        return False, f"Policy hash mismatch (manifest={manifest_hash}, actual={expected_hash})"
+    manifest_build = str(manifest.get("build_number", "")) if manifest.get("build_number") is not None else ""
+    if manifest_build and str(build_number) and manifest_build != str(build_number):
+        return False, f"Build number mismatch (manifest={manifest_build}, actual={build_number})"
+    return True, None
+
+
 def main():
     parser = argparse.ArgumentParser(description="SecureFlow Security Gate Engine")
     parser.add_argument("--policy", required=True)
     parser.add_argument("--reports", required=True)
     parser.add_argument("--build", default="local")
+    parser.add_argument("--manifest", help="Optional manifest.json to validate (binds report to policy/build)")
+    parser.add_argument("--require-manifest", action="store_true", help="Fail if manifest is missing/invalid")
     args = parser.parse_args()
     if not os.path.exists(args.policy):
         print(f"[SECURITY GATE] Policy not found: {args.policy}", file=sys.stderr)
+        sys.exit(2)
+    ok, err = validate_manifest(args.manifest, args.policy, args.build, args.require_manifest)
+    if not ok:
+        print(f"[SECURITY GATE] Manifest validation failed: {err}", file=sys.stderr)
         sys.exit(2)
     sys.exit(run_gate(args.policy, args.reports, args.build))
 
