@@ -2,193 +2,121 @@
 
 ## What is this?
 
-SecureFlow is a production-style DevSecOps security pipeline for a 3-tier web application (React frontend, FastAPI backend, PostgreSQL database). It automatically scans code, dependencies, infrastructure, containers, and running applications at every stage of the SDLC and blocks vulnerable builds before they reach production.
+SecureFlow is a DevSecOps portfolio project built around a 3-tier web application (React frontend, FastAPI backend, PostgreSQL). It demonstrates how security checks can be integrated across the SDLC: pre-commit secret scanning, CI security scans, policy-based gating, container/IaC scanning, and DAST against a running staging app.
+
+This repo is a **working demo + reference implementation** (not a production-deployed system). The goal is to show enforceable security controls with real scan output and clear pass/fail decisions.
 
 ## Five Problems It Solves
 
-| Problem | Solution | Tool |
-|---------|----------|------|
-| Exposed secrets | Detects hardcoded API keys, passwords, tokens before they enter the repo | Gitleaks + pre-commit |
-| Insecure code | Identifies SQL injection, XSS, eval(), dangerous patterns in source code | Semgrep SAST |
-| Vulnerable dependencies | Flags known CVEs in third-party libraries | Trivy SCA + Dependabot |
-| Misconfigured infrastructure | Catches public S3 buckets, wildcard IAM, open security groups | Checkov |
-| Runtime exploits | Detects XSS, SQL injection, missing security headers in live app | OWASP ZAP DAST |
+| Problem | Control | Tool |
+|---------|---------|------|
+| Exposed secrets | Blocks commits locally and scans again in CI (local hook can be bypassed; CI cannot) | Gitleaks + pre-commit |
+| Insecure code patterns | Flags SQLi/eval/XSS-style patterns in Python code | Semgrep (custom rules) |
+| Vulnerable dependencies | Detects known CVEs in dependencies/filesystem packages | Trivy FS |
+| Misconfigured infrastructure | Detects risky Terraform settings (public S3, wildcard IAM, open SG, etc.) | Checkov |
+| Runtime web risks | Baseline DAST scan against the running staging app | OWASP ZAP Baseline |
 
-## The Workflow
+## Architecture (What runs where)
+
+| Component | Role |
+|---|---|
+| **GitHub Actions** (`.github/workflows/ci-security.yml`) | Primary automated security CI for push/PR (no AWS required): Gitleaks, Semgrep, Trivy FS, Checkov, Security Gate. |
+| **Jenkins** (`Jenkinsfile`) | Full CI/CD orchestrator demo: Maven lifecycle + security scans + image build/scan + staging deploy + ZAP + manual approval. |
+| **Security Gate** (`scripts/security_gate.py`) | Single policy decision point. Reads scanner JSON reports, applies `security/policies/security-policy.yml`, fails closed on missing reports / evaluation errors. |
+| **Local runner** (`scripts/run-scans.ps1`) | Windows-friendly local scans (no Jenkins/Docker required for basic scans). |
+
+## Workflow
 
 ```mermaid
 flowchart TD
-    %% Developer Phase
-    A[Developer writes code] --> B[Commit to GitHub]
-    B --> C[Pre-commit hook: Gitleaks secret scan]
-    C -->|Secret found| D[COMMIT BLOCKED]
-    C -->|No secret| E[Push to GitHub]
+    A[Developer writes code] --> B[Pre-commit: Gitleaks]
+    B -->|Secret found| X1[COMMIT BLOCKED]
+    B -->|Clean| C[Push / PR]
+    C --> D[CI: Gitleaks]
+    D -->|Finding| X2[BUILD BLOCKED]
+    D -->|Pass| E[SAST: Semgrep]
+    E -->|Finding| X3[BUILD BLOCKED]
+    E -->|Pass| F[SCA: Trivy FS]
+    F -->|Finding| X4[BUILD BLOCKED]
+    F -->|Pass| G[IaC: Checkov]
+    G -->|Finding| X5[BUILD BLOCKED]
+    G -->|Pass| H[Security Gate]
+    H -->|Fail| X6[DEPLOYMENT BLOCKED]
+    H -->|Pass| I[Build image + Trivy image scan]
+    I -->|Finding| X7[BUILD BLOCKED]
+    I -->|Pass| J[Deploy staging + ZAP baseline]
+    J -->|Finding| X8[RELEASE BLOCKED]
+    J -->|Pass| K[Manual approval]
+    K --> L[Target deployment step]
 
-    %% CI Pipeline
-    E --> F[GitHub Actions / Jenkins starts pipeline]
-    F --> G[Gitleaks: Repository secret scan]
-    G -->|Secret found| H[BUILD BLOCKED]
-    G -->|Clean| I[Semgrep: SAST scan]
-
-    I -->|Vulnerability found| J[BUILD BLOCKED]
-    I -->|Clean| K[Trivy: SCA dependency scan]
-
-    K -->|CVE found| L[BUILD BLOCKED]
-    K -->|Clean| M[Checkov: IaC / Terraform scan]
-
-    M -->|Misconfiguration| N[BUILD BLOCKED]
-    M -->|Clean| O[Maven Build: validate to deploy]
-    O --> P[Build Docker Image]
-
-    O --> Q[Trivy: Container image scan]
-    Q -->|Vulnerable image| R[BUILD BLOCKED]
-    Q -->|Clean| S[Deploy to Staging Kubernetes]
-
-    S --> T[OWASP ZAP: DAST against live app]
-    T -->|Vulnerability found| U[PRODUCTION BLOCKED]
-    T -->|Clean| V[Security Gate Evaluation]
-
-    V -->|Any stage failed| W[DEPLOYMENT BLOCKED]
-    V -->|All stages pass| X[Production Deployment<br/>Manual approval required]
-
-    %% Monitoring
-    X --> Y[Prometheus: Metrics collection]
-    Y --> Z[Grafana: Security & uptime dashboard]
-
-    %% Styling
-    classDef blocked fill:#ffcccc,stroke:#ff0000,stroke-width:2px,color:#000000
-    classDef pass fill:#ccffcc,stroke:#00aa00,stroke-width:2px,color:#000000
-    classDef process fill:#ccccff,stroke:#0000ff,stroke-width:1px,color:#000000
-
-    class D,H,J,L,N,Q,R,U,W blocked
-    class X,Y,Z pass
-    class A,B,C,E,F,G,I,K,M,O,P,S,T,V process
+    classDef blocked fill:#ffcccc,stroke:#cc0000,color:#000;
+    classDef ok fill:#ccffcc,stroke:#008800,color:#000;
+    classDef proc fill:#e8f0ff,stroke:#3366cc,color:#000;
+    class X1,X2,X3,X4,X5,X6,X7,X8 blocked;
+    class L ok;
+    class A,B,C,D,E,F,G,H,I,J,K proc;
 ```
 
-### What Happens at Each Gate
+## Security Gate Behavior
 
-| Scenario | Result | Action |
-|----------|--------|--------|
-| Developer commits a secret | ❌ Blocked | Commit rejected locally by pre-commit + Gitleaks |
-| Secret found in CI | ❌ Blocked | Build fails, developer notified |
-| SAST finds SQL injection / eval() | ❌ Blocked | Build fails, PR comment with remediation |
-| Dependency has CVE | ❌ Blocked | Build fails, upgrade package required |
-| Terraform has public S3 / wildcard IAM | ❌ Blocked | IaC scan fails, infrastructure not deployed |
-| Maven build fails (compile/test/PMD) | ❌ Blocked | Build stops at failing phase |
-| Container image has CVE | ❌ Blocked | Image not pushed to registry |
-| ZAP finds runtime exploit | ❌ Blocked | Production release blocked |
-| All stages pass | ✅ Deploy | Production deployment after manual approval |
+- Policy file: `security/policies/security-policy.yml`
+- Gate engine: `scripts/security_gate.py`
+- **Fail-closed:** if an enabled scanner report is missing or cannot be evaluated, the gate fails.
+- **Severity-based blocking:** e.g. any Gitleaks secret blocks; Semgrep ERROR blocks; Trivy HIGH/CRITICAL blocks; Checkov MEDIUM+ / high-risk checks block; ZAP medium/high blocks (per policy).
+- **Exit codes:** `0` pass, `1` blocked, `2` config/tool error.
 
-## Tools in the Pipeline
+## Maven (Build Lifecycle Demo)
 
-| Category | Tool | Purpose |
-|----------|------|---------|
-| **Version Control** | Git + GitHub | Source code, branch protection, CODEOWNERS |
-| **Secret Scanning** | Gitleaks | Block hardcoded keys/tokens |
-| **Pre-Commit** | pre-commit + gitleaks | Shift-left: block before commit |
-| **Build Tool** | Maven | validate → compile → test → package → install → deploy |
-| **Code Analysis** | PMD | Source code analysis (best practices, security) |
-| **SAST** | Semgrep + SonarQube | Code quality + insecure patterns |
-| **SCA** | Trivy FS + Dependabot | Known CVEs in dependencies |
-| **IaC** | Checkov | Terraform misconfigurations |
-| **Container** | Docker + Trivy image | Non-root, distroless, image CVEs |
-| **Registry** | Amazon ECR / Docker Hub | OIDC-based push |
-| **Orchestration** | Kubernetes (EKS) | Deployment platform |
-| **K8s Security** | RBAC, NetworkPolicy, Kyverno | Least privilege, zero-trust, policy-as-code |
-| **Secrets** | HashiCorp Vault + ESO | Dynamic creds, Git-safe secrets |
-| **DAST** | OWASP ZAP | Runtime exploits |
-| **Monitoring** | Prometheus + Grafana | Shield-right observability |
-| **CI/CD** | GitHub Actions + Jenkins | Pipeline orchestration |
+The primary app is Python/React. This repo also includes a minimal Java module (`src/main/java`, `pom.xml`) to demonstrate Maven lifecycle and reporting in Jenkins:
 
-## Maven Build Lifecycle
+`validate -> compile -> test -> package` (+ PMD report).  
+Run locally (if Maven is installed): `mvn -B test package`
 
-SecureFlow uses Maven for Java builds with these phases:
+## Quick Start (Local)
 
-1. **validate** — Check project structure, run PMD code analysis
-2. **compile** — Compile source code
-3. **test** — Run unit tests (JUnit 5)
-4. **package** — Package into JAR
-5. **install** — Install to local repository
-6. **deploy** — Deploy to remote repository
-
-## Jenkins Pipeline
-
-The Jenkinsfile implements all 19 stages including Git checkout, Maven lifecycle, security scans, Docker build, staging deploy, ZAP DAST, security gate, and manual production approval. Runs on distributed agents with Jenkins security (RBAC, credentials binding, CSRF protection).
-
-## Kubernetes Security
-
-- **Namespaces**: `secureflow-staging`, `secureflow-monitoring`
-- **RBAC**: Least-privilege ServiceAccount, Role, RoleBinding
-- **NetworkPolicy**: Default-deny egress, Calico-compatible
-- **ResourceQuota**: Pods, CPU, memory limits
-- **Admission Controller**: Validating webhook, `failurePolicy: Fail`
-- **CRD**: `SecureFlowPolicy` custom resource
-- **Pod Security**: Non-root, read-only rootfs, dropped capabilities
-
-## Secrets Management
-
-- **HashiCorp Vault**: Single source of truth, dynamic credentials
-- **Vault Agent Injector**: Kubernetes sidecar for secret injection
-- **External Secrets Operator**: Git-safe secret sync from Vault to K8s
-- **AWS Secrets Manager**: Runtime secrets via IAM role/OIDC
-
-## Monitoring (Prometheus + Grafana)
-
-| Component | Purpose | Port |
-|-----------|---------|------|
-| Prometheus | TSDB, scraping, rule evaluation | 9090 |
-| Node Exporter | System metrics (CPU, memory, disk, network) | 9100 |
-| cAdvisor | Container metrics | 8080 |
-| Push Gateway | Ephemeral job metrics | 9091 |
-| Alertmanager | Alert routing, notifications | 9093 |
-| Grafana | Visualization dashboard | 3000 |
-| Postgres Exporter | SQL database metrics | 9187 |
-
-Prometheus scrapes targets, stores in TSDB, evaluates alert rules, and sends alerts via Alertmanager. Grafana connects to Prometheus as data source for dashboards.
-
-## Quick Start
-
-### 1. Clone
-```bash
+```powershell
+# 1) Clone
 git clone https://github.com/r4tnadeepbose/SecureFlow.git
 cd SecureFlow
-```
 
-### 2. Run security scans locally
-```powershell
+# 2) Run local security scans (Windows)
 .\scripts\run-scans.ps1 all
+
+# 3) Run the security gate against reports
+python scripts/security_gate.py --policy security/policies/security-policy.yml --reports reports --build local
 ```
 
-### 3. Run Jenkins locally (for interviews)
-```powershell
-docker-compose -f docker-compose.jenkins.yml up -d
-# Open http://localhost:8080
-```
+## Demo Scenarios (What to show)
 
-### 4. Run monitoring stack
-```powershell
-docker-compose -f docker-compose.monitoring.yml up -d
-# Open http://localhost:3000 (Grafana, admin/admin)
-# Open http://localhost:9090 (Prometheus)
-```
+| Scenario | Action | Expected result |
+|---|---|---|
+| Exposed secret | Commit a fake key / run Gitleaks | Blocked locally and/or in CI |
+| SQL injection / eval | See `application/backend/app.py` patterns | Semgrep reports ERROR findings |
+| Vulnerable dependency | Vulnerable packages in requirements | Trivy reports CVEs |
+| Insecure Terraform | Public S3 / open SG / wildcard IAM | Checkov fails checks |
+| DAST | Run ZAP baseline against staging app | ZAP report generated; gate evaluates risk |
 
-## Demo Scenarios
+## Evidence to Capture (for interviews)
 
-| Scenario | What you do | Expected result |
-|----------|-------------|-----------------|
-| Exposed API key | Add `AWS_SECRET_KEY` to code | Pre-commit blocks commit; Gitleaks fails CI |
-| Insecure Terraform | `acl = "public-read"` on S3 | Checkov flags CKV_AWS_20/21, IaC stage blocks |
-| Hardcoded DB password | Plaintext password in code | Secret scanner blocks; Gitleaks flags |
-| Web vulnerability | XSS / eval endpoint | OWASP ZAP detects in staging, DAST blocks prod |
-| Outdated dependency | `flask==1.0` | Trivy/Dependabot flags CVE, SCA stage blocks |
+- Gitleaks/Semgrep/Trivy/Checkov JSON reports (`reports/`)
+- `reports/security-gate-report.json` and `security-gate-summary.txt`
+- A failed CI run (blocked by a real finding) and a passing run after remediation
+- Jenkins console output / stage view (when Jenkins is running)
+
+## Known Limitations (Honest)
+
+- Jenkins pipeline is provided as a runnable demo configuration; live Jenkins execution evidence should be captured when running it.
+- GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Jenkins includes deploy/DAST stages for a local/staging demo.
+- The "production deployment" stage is a manual-approval placeholder; real deployment would target a controlled environment with approved credentials.
+- ZAP baseline is passive/baseline scanning; authenticated/active DAST requires additional app-specific configuration.
+- Some infrastructure/K8s/Vault components are reference configs and should be validated in a real cluster/environment before calling them production-ready.
 
 ## Reference
 
 This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Veeramalla (iam-veeramalla)**.
 
-- **Course:** DevSecOps-Zero-to-Hero — Learn DevSecOps in a week  
-- **Video:** https://youtu.be/g85PQvDI8Cc  
-- **Reference repository:** https://github.com/iam-veeramalla/DevSecOps-Zero-to-Hero  
-- **Inspired by:** OWASP DevSecOps Guideline
+- Video: https://youtu.be/g85PQvDI8Cc
+- Reference repository: https://github.com/iam-veeramalla/DevSecOps-Zero-to-Hero
+- Inspired by: OWASP DevSecOps Guideline
 
-Built by **Ratnadeep Bose** as a portfolio project for Application Security and Security Engineering roles.
+Built by **Ratnadeep Bose** as a portfolio project for Application Security / DevSecOps roles.

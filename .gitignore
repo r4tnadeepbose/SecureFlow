@@ -62,9 +62,6 @@ Thumbs.db
 
 # --- Reports / scan output (generated per build) ---
 reports/
-*.json
-*.html
-*.xml
 .semgrepcache/
 .trivycache/
 .scannerwork/

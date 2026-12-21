@@ -15,8 +15,8 @@ Exit codes:
 
 import argparse
 import json
-import sys
 import os
+import sys
 from datetime import datetime, timezone
 
 try:
@@ -54,6 +54,22 @@ class GateResult:
         self.reported_count = reported_count
 
 
+def missing_report_result(stage, tool, path):
+    # Fail closed: an enabled control with no evidence is not a pass.
+    return GateResult(
+        stage,
+        tool,
+        False,
+        [{
+            "rule": "missing-report",
+            "message": f"Expected report not found: {path}. Scanner may not have run; failing closed.",
+            "severity": "CRITICAL",
+        }],
+        1,
+        0,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Evaluators
 # ---------------------------------------------------------------------------
@@ -61,10 +77,14 @@ def evaluate_gitleaks(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("gitleaks", "gitleaks", True, findings, 0, 0)
-    leaks = results.get("leaks", []) or results.get("results", []) or []
+    leaks = []
+    if isinstance(results, dict):
+        leaks = results.get("leaks", []) or results.get("results", []) or []
+    elif isinstance(results, list):
+        leaks = results
     for leak in leaks:
+        if not isinstance(leak, dict):
+            continue
         findings.append({
             "rule": leak.get("RuleID") or leak.get("rule_id", "unknown"),
             "secret": leak.get("Secret") or leak.get("secret", ""),
@@ -80,15 +100,13 @@ def evaluate_semgrep(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("sast", "semgrep", True, findings, 0, 0)
-    for res in results.get("results", []):
-        sev = res.get("extra", {}).get("severity", "WARNING").upper()
+    for res in (results.get("results", []) if isinstance(results, dict) else []):
+        sev = (res.get("extra", {}).get("severity", "WARNING") or "WARNING").upper()
         findings.append({
             "rule": res.get("check_id", "unknown"),
             "message": res.get("extra", {}).get("message", ""),
             "file": res.get("path", ""),
-            "line": res.get("start", {}).get("line", 0),
+            "line": (res.get("start", {}) or {}).get("line", 0),
             "severity": sev,
         })
         if sev == "ERROR":
@@ -102,24 +120,23 @@ def evaluate_trivy_dependency(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("dependency", "trivy", True, findings, 0, 0)
-    block_on = policy_cfg.get("block_on_severity", "high")
+    block_on = (policy_cfg.get("block_on_severity", "high") or "high").lower()
     severities_to_block = {"CRITICAL", "HIGH"}
     if block_on == "medium":
         severities_to_block.add("MEDIUM")
-    for target in results.get("Results", []) or []:
-        for vuln in target.get("Vulnerabilities", []) or []:
+    for target in (results.get("Results", []) or []) if isinstance(results, dict) else []:
+        for vuln in (target.get("Vulnerabilities", []) or []):
+            sev = (vuln.get("Severity", "UNKNOWN") or "UNKNOWN").upper()
             findings.append({
                 "target": target.get("Target", ""),
                 "vuln_id": vuln.get("VulnerabilityID", ""),
                 "pkg": vuln.get("PkgName", ""),
                 "installed_version": vuln.get("InstalledVersion", ""),
                 "fixed_version": vuln.get("FixedVersion", ""),
-                "severity": vuln.get("Severity", "UNKNOWN"),
+                "severity": sev,
                 "title": vuln.get("Title", ""),
             })
-            if findings[-1]["severity"].upper() in severities_to_block:
+            if sev in severities_to_block:
                 blocked += 1
             else:
                 reported += 1
@@ -130,26 +147,32 @@ def evaluate_checkov(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("iac", "checkov", True, findings, 0, 0)
-    results_list = results.get("results", [])
-    if isinstance(results_list, dict):
-        results_list = results_list.get("failed_checks", []) + results_list.get("passed_checks", [])
+    results_obj = results.get("results", []) if isinstance(results, dict) else []
+    if isinstance(results_obj, dict):
+        failed = results_obj.get("failed_checks", []) or []
+        # Only failed checks are findings to evaluate; passed checks are evidence.
+        checks = failed
+    elif isinstance(results_obj, list):
+        checks = results_obj
+    else:
+        checks = []
     soft_fail_checks = set(policy_cfg.get("soft_fail_checks", []))
     always_block = set(policy_cfg.get("always_block_checks", []))
-    block_on = policy_cfg.get("block_on_severity", "medium")
+    block_on = (policy_cfg.get("block_on_severity", "medium") or "medium").lower()
     severities_to_block = {"CRITICAL", "HIGH"}
     if block_on == "medium":
         severities_to_block.add("MEDIUM")
-    for check in results_list:
+    for check in checks:
+        if not isinstance(check, dict):
+            continue
         check_id = check.get("check_id", "unknown")
-        severity = check.get("severity", "MEDIUM").upper()
+        severity = (check.get("severity") or "MEDIUM").upper()
         findings.append({
             "check_id": check_id,
             "check_name": check.get("check_name", ""),
             "resource": check.get("resource", ""),
             "file": check.get("file_path", ""),
-            "line": check.get("file_line", 0),
+            "line": check.get("file_line_range", check.get("file_line", 0)),
             "severity": severity,
         })
         if check_id in always_block:
@@ -167,23 +190,22 @@ def evaluate_trivy_image(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("container", "trivy", True, findings, 0, 0)
-    block_on = policy_cfg.get("block_on_severity", "high")
+    block_on = (policy_cfg.get("block_on_severity", "high") or "high").lower()
     severities_to_block = {"CRITICAL", "HIGH"}
     if block_on == "medium":
         severities_to_block.add("MEDIUM")
-    for target in results.get("Results", []) or []:
-        for vuln in target.get("Vulnerabilities", []) or []:
+    for target in (results.get("Results", []) or []) if isinstance(results, dict) else []:
+        for vuln in (target.get("Vulnerabilities", []) or []):
+            sev = (vuln.get("Severity", "UNKNOWN") or "UNKNOWN").upper()
             findings.append({
                 "target": target.get("Target", ""),
                 "class": target.get("Class", ""),
                 "vuln_id": vuln.get("VulnerabilityID", ""),
                 "pkg": vuln.get("PkgName", ""),
-                "severity": vuln.get("Severity", "UNKNOWN"),
+                "severity": sev,
                 "title": vuln.get("Title", ""),
             })
-            if findings[-1]["severity"].upper() in severities_to_block:
+            if sev in severities_to_block:
                 blocked += 1
             else:
                 reported += 1
@@ -194,23 +216,33 @@ def evaluate_zap(results, policy_cfg):
     blocked = 0
     reported = 0
     findings = []
-    if not results:
-        return GateResult("dast", "zap", True, findings, 0, 0)
-    alerts = results.get("alerts", [])
-    if isinstance(alerts, dict):
-        alerts = alerts.get("alerts", [])
-    block_on = policy_cfg.get("block_on_severity", "medium")
+    alerts = []
+    if isinstance(results, dict):
+        alerts = results.get("alerts", []) or []
+        if isinstance(alerts, dict):
+            alerts = alerts.get("alerts", [])
+        # ZAP baseline JSON sometimes nests under site[]
+        if not alerts and isinstance(results.get("site"), list):
+            for site in results.get("site", []):
+                alerts.extend(site.get("alerts", []) or [])
+    elif isinstance(results, list):
+        alerts = results
+    block_on = (policy_cfg.get("block_on_severity", "medium") or "medium").lower()
     severities_to_block = {"high"}
     if block_on == "medium":
         severities_to_block.add("medium")
     for alert in alerts:
-        risk = alert.get("risk", "informational").lower()
+        if not isinstance(alert, dict):
+            continue
+        risk = (alert.get("risk") or alert.get("riskdesc", "informational")).lower()
+        # riskdesc can be like "High (Medium)" - take first token
+        risk = risk.split(" ", 1)[0]
         findings.append({
-            "alert": alert.get("alert", ""),
+            "alert": alert.get("alert", alert.get("name", "")),
             "risk": risk,
             "confidence": alert.get("confidence", ""),
             "url": alert.get("url", ""),
-            "description": alert.get("description", ""),
+            "description": (alert.get("description", "") or "")[:300],
             "severity": risk.upper(),
         })
         if risk in severities_to_block:
@@ -224,34 +256,34 @@ def evaluate_zap(results, policy_cfg):
 # Main
 # ---------------------------------------------------------------------------
 def run_gate(policy_path, reports_dir, build_number):
-    policy = load_yaml(policy_path)
+    policy = load_yaml(policy_path) or {}
 
     stage_to_policy = {
-        "gitleaks":   "gitleaks",
-        "sast":       "semgrep",
+        "gitleaks": "gitleaks",
+        "sast": "semgrep",
         "dependency": "trivy_dependency",
-        "iac":        "checkov",
-        "container":  "trivy_image",
-        "dast":       "owasp_zap",
+        "iac": "checkov",
+        "container": "trivy_image",
+        "dast": "owasp_zap",
     }
     stage_order = ["gitleaks", "sast", "dependency", "iac", "container", "dast"]
 
     results_files = {
-        "gitleaks":   os.path.join(reports_dir, "gitleaks-results.json"),
-        "sast":       os.path.join(reports_dir, "semgrep-results.json"),
+        "gitleaks": os.path.join(reports_dir, "gitleaks-results.json"),
+        "sast": os.path.join(reports_dir, "semgrep-results.json"),
         "dependency": os.path.join(reports_dir, "trivy-fs-results.json"),
-        "iac":        os.path.join(reports_dir, "checkov-results.json"),
-        "container":  os.path.join(reports_dir, "trivy-image-results.json"),
-        "dast":       os.path.join(reports_dir, "zap", "zap-baseline.json"),
+        "iac": os.path.join(reports_dir, "checkov-results.json"),
+        "container": os.path.join(reports_dir, "trivy-image-results.json"),
+        "dast": os.path.join(reports_dir, "zap-baseline.json"),
     }
 
     evaluators = {
-        "gitleaks":   evaluate_gitleaks,
-        "sast":       evaluate_semgrep,
+        "gitleaks": evaluate_gitleaks,
+        "sast": evaluate_semgrep,
         "dependency": evaluate_trivy_dependency,
-        "iac":        evaluate_checkov,
-        "container":  evaluate_trivy_image,
-        "dast":       evaluate_zap,
+        "iac": evaluate_checkov,
+        "container": evaluate_trivy_image,
+        "dast": evaluate_zap,
     }
 
     stage_results = {}
@@ -265,32 +297,42 @@ def run_gate(policy_path, reports_dir, build_number):
         if not stage_cfg.get("enabled", True):
             continue
 
-        res_file = results_files.get(stage_key)
-        results = load_json(res_file) if res_file else None
+        res_file = results_files[stage_key]
+        results = load_json(res_file)
 
-        try:
-            gate_result = evaluators[stage_key](results, stage_cfg)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[SECURITY GATE] Error evaluating {stage_key}: {exc}", file=sys.stderr)
-            overall_passed = False
-            continue
+        if results is None:
+            gate_result = missing_report_result(stage_key, stage_cfg.get("tool", stage_key), res_file)
+        else:
+            try:
+                gate_result = evaluators[stage_key](results, stage_cfg)
+            except Exception as exc:  # noqa: BLE001
+                gate_result = GateResult(
+                    stage_key,
+                    stage_cfg.get("tool", stage_key),
+                    False,
+                    [{"rule": "evaluator-error", "message": str(exc), "severity": "CRITICAL"}],
+                    1,
+                    0,
+                )
 
         stage_results[stage_key] = {
             "tool": gate_result.tool,
             "passed": gate_result.passed,
             "blocked_count": gate_result.blocked_count,
-            "reported_count": gate_result.report_count,
+            "reported_count": gate_result.reported_count,
             "findings": gate_result.findings,
         }
 
         if not gate_result.passed:
             overall_passed = False
         total_blocked += gate_result.blocked_count
-        total_reported += gate_result.report_count
+        total_reported += gate_result.reported_count
 
         status = "PASS" if gate_result.passed else "BLOCK"
-        print(f"[SECURITY GATE] {stage_key:15s} ({gate_result.tool:12s}) -> {status}  "
-              f"blocked={gate_result.blocked_count} reported={gate_result.report_count}")
+        print(
+            f"[SECURITY GATE] {stage_key:15s} ({gate_result.tool:12s}) -> {status}  "
+            f"blocked={gate_result.blocked_count} reported={gate_result.reported_count}"
+        )
 
     gate_report = {
         "build_number": build_number,
@@ -302,21 +344,23 @@ def run_gate(policy_path, reports_dir, build_number):
         "stages": stage_results,
     }
 
-    out_path = os.path.join(reports_dir, "security-gate-report.json")
     os.makedirs(reports_dir, exist_ok=True)
+    out_path = os.path.join(reports_dir, "security-gate-report.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(gate_report, f, indent=2)
 
     summary_path = os.path.join(reports_dir, "security-gate-summary.txt")
     with open(summary_path, "w", encoding="utf-8") as f:
-        f.write(f"SecureFlow Security Gate Report\n")
-        f.write(f"===============================\n")
+        f.write("SecureFlow Security Gate Report\n")
+        f.write("===============================\n")
         f.write(f"Build: {build_number}\n")
         f.write(f"Evaluated: {now_iso()}\n")
         f.write(f"Overall: {'PASSED' if overall_passed else 'FAILED - BUILD BLOCKED'}\n\n")
         for stage, data in stage_results.items():
-            f.write(f"[{stage}] {data['tool']}: {'PASS' if data['passed'] else 'BLOCK'} "
-                    f"(blocked={data['blocked_count']}, reported={data['reported_count']})\n")
+            f.write(
+                f"[{stage}] {data['tool']}: {'PASS' if data['passed'] else 'BLOCK'} "
+                f"(blocked={data['blocked_count']}, reported={data['reported_count']})\n"
+            )
 
     print(f"\n[SECURITY GATE] Report: {out_path}")
     print(f"[SECURITY GATE] Overall: {'PASSED' if overall_passed else 'FAILED - BUILD BLOCKED'}")

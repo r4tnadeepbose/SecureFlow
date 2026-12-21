@@ -1,0 +1,16 @@
+# Security gate exceptions (time-bound, approved)
+# Use only when a finding is validated as false positive or accepted risk.
+# Every exception must have an owner, justification, approver, and expiry.
+
+exceptions:
+  - id: EX-0001
+    tool: semgrep
+    finding_id: "example.rule.id"
+    file: "application/backend/app.py"
+    justification: "Example only. Replace with real validated false-positive rationale."
+    risk_acceptance: "Accepted temporarily; compensating control documented."
+    approver: "security-lead"
+    requested_by: "developer"
+    created_at: "2026-01-01"
+    expires_at: "2026-02-01"
+    status: "template"  # template | approved | expired | revoked

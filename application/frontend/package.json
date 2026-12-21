@@ -1,0 +1,26 @@
+# SecureFlow Frontend (React) - Tier 1 of 3
+# Minimal React frontend that calls the FastAPI backend.
+# Optional per brief; kept lightweight for the portfolio.
+
+{
+  "name": "secureflow-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-scripts": "5.0.1"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ]
+  }
+}

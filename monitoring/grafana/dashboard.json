@@ -1,0 +1,198 @@
+{
+  "title": "SecureFlow - DevSecOps Dashboard",
+  "uid": "secureflow-devsecops",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "title": "Application Health (Up Status)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "up{job=\"secureflow-app\"}", "legendFormat": "App Status" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "CPU Usage (%)",
+      "type": "gauge",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\",job=\"node-exporter\"}[5m])) * 100)", "legendFormat": "CPU Usage" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 80 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Memory Usage (%)",
+      "type": "gauge",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "(1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})) * 100", "legendFormat": "Memory Usage" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 85 },
+              { "color": "red", "value": 95 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Disk Usage (%)",
+      "type": "gauge",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "(node_filesystem_size_bytes{job=\"node-exporter\",fstype!~\"tmpfs|fusectl\"} - node_filesystem_free_bytes{job=\"node-exporter\",fstype!~\"tmpfs|fusectl\"}) / node_filesystem_size_bytes{job=\"node-exporter\",fstype!~\"tmpfs|fusectl\"} * 100", "legendFormat": "Disk Usage" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 85 },
+              { "color": "red", "value": 95 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Security Gate Status",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 4, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "security_gate_passed", "legendFormat": "Security Gate Passed" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Blocked Security Findings",
+      "type": "stat",
+      "gridPos": { "x": 6, "y": 4, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "security_scan_blocked_count", "legendFormat": "Blocked Findings" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Request Duration (seconds)",
+      "type": "graph",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 6 },
+      "targets": [
+        { "expr": "rate(http_request_duration_seconds_sum{job=\"secureflow-app\"}[5m]) / rate(http_request_duration_seconds_count{job=\"secureflow-app\"}[5m])", "legendFormat": "Avg Duration" }
+      ]
+    },
+    {
+      "title": "HTTP Requests Per Second",
+      "type": "graph",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 6 },
+      "targets": [
+        { "expr": "rate(http_requests_total{job=\"secureflow-app\"}[5m])", "legendFormat": "Requests/sec" }
+      ]
+    },
+    {
+      "title": "Network Receive Bytes",
+      "type": "graph",
+      "gridPos": { "x": 0, "y": 14, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "rate(node_network_receive_bytes_total{job=\"node-exporter\"}[5m])", "legendFormat": "Receive" }
+      ]
+    },
+    {
+      "title": "Network Transmit Bytes",
+      "type": "graph",
+      "gridPos": { "x": 6, "y": 14, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "rate(node_network_transmit_bytes_total{job=\"node-exporter\"}[5m])", "legendFormat": "Transmit" }
+      ]
+    },
+    {
+      "title": "Disk I/O Operations",
+      "type": "graph",
+      "gridPos": { "x": 12, "y": 14, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "rate(node_disk_io_now{job=\"node-exporter\"}[5m])", "legendFormat": "Disk IO" }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "query",
+        "query": "label_values(up, environment)",
+        "includeAll": true
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "query": "label_values(up, instance)",
+        "includeAll": true
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}

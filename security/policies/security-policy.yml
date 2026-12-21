@@ -37,7 +37,7 @@ semgrep:
 trivy_dependency:
   enabled: true
   tool: trivy
-  target: 06-Application-Security/requirements.txt
+  target: application/backend/requirements.txt
   block_on_severity: "high"
   severities:
     CRITICAL: block
@@ -50,8 +50,8 @@ trivy_dependency:
 checkov:
   enabled: true
   tool: checkov
-  target: 03-IaC/terraform/
-  config: 03-IaC/terraform/checkov.yaml
+  target: terraform/
+  config: terraform/checkov.yaml
   block_on_severity: "medium"
   severities:
     CRITICAL: block
@@ -81,7 +81,7 @@ trivy_image:
 owasp_zap:
   enabled: true
   tool: zap
-  target: http://app:8000
+  target: http://localhost:8000
   config: security/zap/config.yaml
   block_on_severity: "medium"
   severities:

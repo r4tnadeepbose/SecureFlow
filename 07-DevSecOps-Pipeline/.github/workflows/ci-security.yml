@@ -1,15 +1,19 @@
 # SecureFlow - CI/CD Security Pipeline (No AWS required)
-# Runs on every push/PR. Security scans only — no cloud deployment.
-# Stages: Gitleaks → Semgrep (SAST) → Trivy FS (SCA) → Checkov (IaC) → Security Gate
+# Primary purpose: automated security scanning on push/PR (no cloud deployment).
+# Jenkinsfile is the full CI/CD orchestrator demo (build + staging + DAST + approval).
+# Stages: Gitleaks -> Semgrep (SAST) -> Trivy FS (SCA) -> Checkov (IaC) -> Security Gate
 
 name: SecureFlow CI/CD Security Pipeline
 
 on:
   push:
-    branches: [ "main", "develop", "feature/**", "release/**" ]
+    branches: ["main", "develop", "feature/**", "release/**"]
   pull_request:
-    branches: [ "main", "develop" ]
+    branches: ["main", "develop"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   GITLEAKS_VERSION: 8.18.0
@@ -18,9 +22,6 @@ env:
   CHECKOV_VERSION: 3.0.0
 
 jobs:
-  # =========================================================================
-  # 1. SECRET SCANNING — Gitleaks
-  # =========================================================================
   secret-scan:
     name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
@@ -33,22 +34,23 @@ jobs:
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v${{ env.GITLEAKS_VERSION }}/gitleaks_${{ env.GITLEAKS_VERSION }}_linux_x64.tar.gz \
             | tar -xz -C /usr/local/bin gitleaks
       - name: Run Gitleaks
-        id: gitleaks
         run: |
+          mkdir -p reports
+          set +e
           gitleaks detect --source . --config .gitleaks.toml \
-            --report-path reports/gitleaks-results.json --report-format json --verbose || true
+            --report-path reports/gitleaks-results.json --report-format json --verbose
+          rc=$?
+          set -e
+          if [ ! -s reports/gitleaks-results.json ]; then
+            echo "Gitleaks did not produce a report (exit $rc)"; exit $rc
+          fi
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gitleaks-report
+          name: gitleaks-results.json
           path: reports/gitleaks-results.json
-      - name: Fail if secrets found
-        run: |
-          python -c "import json; d=json.load(open('reports/gitleaks-results.json')); leaks=d.get('leaks',d.get('results',[])); exit(1 if len(leaks)>0 else 0)"
 
-  # =========================================================================
-  # 2. SAST — Semgrep
-  # =========================================================================
   sast:
     name: SAST (Semgrep)
     needs: secret-scan
@@ -60,45 +62,53 @@ jobs:
           python-version: "3.11"
       - name: Install Semgrep
         run: pip install semgrep==${{ env.SEMGREP_VERSION }}
-      - name: Run Semgrep SAST scan
-        id: semgrep
+      - name: Run Semgrep
         run: |
+          mkdir -p reports
+          set +e
           semgrep --config security/semgrep/rules.yml \
             --json --output reports/semgrep-results.json \
-            --severity ERROR,WARNING 06-Application-Security/ || true
+            --severity ERROR,WARNING application/ 06-Application-Security/
+          rc=$?
+          set -e
+          if [ ! -s reports/semgrep-results.json ]; then
+            echo "Semgrep did not produce a report (exit $rc)"; exit $rc
+          fi
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: semgrep-report
+          name: semgrep-results.json
           path: reports/semgrep-results.json
 
-  # =========================================================================
-  # 3. SCA — Trivy (filesystem dependency scan)
-  # =========================================================================
   sca:
-    name: SCA (Dependency Scan)
+    name: SCA (Trivy FS)
     needs: secret-scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install Trivy
         run: |
-          curl -sfL https://aquasecurity.github.io/trivy-repo/install.sh | sh -s -- -b /usr/local/bin ${{ env.TRIVY_VERSION }}
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v${{ env.TRIVY_VERSION }}
       - name: Run Trivy FS scan
-        id: trivy-fs
         run: |
-          trivy fs --skip-dirs .git,reports,node_modules \
+          mkdir -p reports
+          set +e
+          trivy fs --skip-dirs .git,reports,node_modules,target \
             --format json --output reports/trivy-fs-results.json \
-            --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN . || true
+            --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN .
+          rc=$?
+          set -e
+          if [ ! -s reports/trivy-fs-results.json ]; then
+            echo "Trivy did not produce a report (exit $rc)"; exit $rc
+          fi
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-fs-report
+          name: trivy-fs-results.json
           path: reports/trivy-fs-results.json
 
-  # =========================================================================
-  # 4. IaC SECURITY — Checkov (scans ALL Terraform files)
-  # =========================================================================
   iac-scan:
     name: IaC Scan (Checkov)
     needs: secret-scan
@@ -110,20 +120,23 @@ jobs:
           python-version: "3.11"
       - name: Install Checkov
         run: pip install checkov==${{ env.CHECKOV_VERSION }}
-      - name: Run Checkov IaC scan
-        id: checkov
+      - name: Run Checkov
         run: |
-          checkov -d 03-IaC/terraform/ -c 03-IaC/terraform/checkov.yaml \
-            --framework terraform -o json > reports/checkov-results.json || true
+          mkdir -p reports
+          set +e
+          checkov -d terraform/ --framework terraform -o json > reports/checkov-results.json
+          rc=$?
+          set -e
+          if [ ! -s reports/checkov-results.json ]; then
+            echo "Checkov did not produce a report (exit $rc)"; exit $rc
+          fi
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: checkov-report
+          name: checkov-results.json
           path: reports/checkov-results.json
 
-  # =========================================================================
-  # 5. SECURITY GATE — enforce policy; block deployment on findings
-  # =========================================================================
   security-gate:
     name: Security Gate Evaluation
     needs: [secret-scan, sast, sca, iac-scan]
@@ -133,26 +146,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: reports
+          merge-multiple: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install PyYAML
         run: pip install pyyaml
-      - name: Run security gate engine
-        id: gate
+      - name: Run security gate
         run: |
           python scripts/security_gate.py \
             --policy security/policies/security-policy.yml \
             --reports reports \
-            --build ${{ github.run_number }} || true
+            --build ${{ github.run_number }}
       - name: Upload gate report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: security-gate-report
-          path: reports/security-gate-report.json
-      - name: Block if gate failed
-        if: steps.gate.outcome != 'success'
-        run: |
-          echo "SECURITY GATE FAILED — build blocked by security policy."
-          cat reports/security-gate-report.json
-          exit 1
+          path: |
+            reports/security-gate-report.json
+            reports/security-gate-summary.txt
