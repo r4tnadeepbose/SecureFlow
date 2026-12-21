@@ -11,14 +11,14 @@ Real evidence artifacts for SecureFlow claims. Raw scanner outputs stay in `repo
 | Local gate passes clean reports | `local-gate-pass.txt`, `local-gate-pass-summary.json` | commit `5cf040f6289ef5c9d068d57166b494add24ac5ee` |
 | ZAP baseline (local staging) | `zap-baseline-summary.json`, `zap-baseline-report.html` | commit `c4f913e04e564567b1a5bb1da15714b7061e5d0d` |
 | K8s deploy proof (local kind) | `k8s-kind-pods.txt`, `k8s-kind-svc.txt`, `k8s-kind-deploy.txt`, `zap-baseline-k8s-summary.json`, `zap-baseline-k8s.html` | commit `5175d3afb17690920896a9e579e3b00b147b26e9` |
-| `make demo` (blocked → remediated → passing) | `make-demo.txt` | branch `chore/final-hardening` |
-| Proof pack: unit tests | `proof/unit-test-output.txt` | branch `chore/final-hardening` |
-| Proof pack: action-pin check failure | `proof/check-action-pin-failure.txt` | branch `chore/final-hardening` |
-| Proof pack: manifest | `proof/manifest.json` | branch `chore/final-hardening` |
-| Proof pack: manifest validation (gate + `--require-manifest`) | `proof/manifest-validation.txt` | branch `chore/final-hardening` |
-| Proof pack: expired exception gate run | `proof/expired-exception-gate.txt` | branch `chore/final-hardening` |
-| Proof pack: cosign verify | `proof/cosign-verify.txt` | branch `chore/final-hardening` |
-| Proof pack: clean-vs-demo guardrail test | `proof/guardrail-test.txt` | branch `chore/final-hardening` |
+| `make demo` (blocked → remediated → passing) | `make-demo.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: unit tests | `proof/unit-test-output.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: action-pin check failure | `proof/check-action-pin-failure.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: manifest | `proof/manifest.json` | PR #25 (chore/final-hardening) |
+| Proof pack: manifest validation (gate + `--require-manifest`) | `proof/manifest-validation.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: expired exception gate run | `proof/expired-exception-gate.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: cosign verify | `proof/cosign-verify.txt` | PR #25 (chore/final-hardening) |
+| Proof pack: clean-vs-demo guardrail test | `proof/guardrail-test.txt` | PR #25 (chore/final-hardening) |
 
 ## Notes
 - Do not commit raw reports containing secrets.
