@@ -32,8 +32,12 @@ SecureFlow is a production-style DevSecOps security pipeline for a 3-tier web ap
 
 ---
 
-### Attribution
-- **Built by:** Ratnadeep Bose
-- **Learned from:** DevSecOps-Zero-to-Hero curriculum and industry security engineering practices
-- **Reference repository:** https://github.com/r4tnadeepbose/DevSecOps-Zero-to-Hero
-- **Inspired by:** OWASP DevSecOps Guideline and industry-standard AppSec portfolio blueprints
+### Reference
+This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Koushik (iam-veeramalla)**.
+
+- **Course:** DevSecOps-Zero-to-Hero — Learn DevSecOps in a week  
+- **Video:** https://youtu.be/g85PQvDI8Cc  
+- **Reference repository:** https://github.com/iam-veeramalla/DevSecOps-Zero-to-Hero  
+- **Inspired by:** OWASP DevSecOps Guideline
+
+Built by **Ratnadeep Bose** as a portfolio project for Application Security and Security Engineering roles.
