@@ -46,10 +46,8 @@ paths = [
   "node_modules/",
   ".venv/",
   ".secrets.baseline",
+  "demo/fixtures/",
   '''03-IaC/terraform/main\.tf''',
   '''03-IaC/terraform/secure-main\.tf''',
   '''03-IaC/vault/config\.hcl''',
-  '''06-Application-Security/''',
-  '''application/backend/app\.py''',
-  '''application/frontend/''',
 ]

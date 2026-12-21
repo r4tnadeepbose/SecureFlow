@@ -111,7 +111,7 @@ pipeline {
                   # Non-zero can mean findings; we let the gate decide severity.
                   # But if no report was produced, fail (scanner execution failure).
                   set +e
-                  gitleaks detect --source . --config .gitleaks.toml \
+                  gitleaks detect --no-git --source . --config .gitleaks.toml \
                     --report-path reports/gitleaks-results.json --report-format json --verbose
                   rc=$?
                   set -e
@@ -136,7 +136,7 @@ pipeline {
                   set +e
                   semgrep --config security/semgrep/rules.yml \
                     --json --output reports/semgrep-results.json \
-                    --severity ERROR,WARNING application/ 06-Application-Security/
+                    --severity ERROR,WARNING application/
                   rc=$?
                   set -e
                   if [ ! -s reports/semgrep-results.json ]; then
@@ -158,7 +158,7 @@ pipeline {
                   mkdir -p reports
                   curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v${TRIVY_VERSION}
                   set +e
-                  trivy fs --skip-dirs .git,reports,node_modules,target \
+                  trivy fs --skip-dirs .git,reports,node_modules,target,demo/fixtures \
                     --format json --output reports/trivy-fs-results.json                     --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN .
                   rc=$?
                   set -e

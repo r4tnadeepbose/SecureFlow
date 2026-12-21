@@ -25,6 +25,8 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | **Security Gate** (`scripts/security_gate.py`) | Single policy decision point. Reads scanner JSON reports, applies `security/policies/security-policy.yml`, fails closed on missing reports / evaluation errors. |
 | **Local runner** (`scripts/run-scans.ps1`) | Windows-friendly local scans (no Jenkins/Docker required for basic scans). |
 
+**Scan scope (clean vs demo):** CI blocking scans target `application/` and `terraform/` (clean paths). Intentionally vulnerable demos are kept in `demo/fixtures/` for evidence/training.
+
 ## Workflow
 
 ```mermaid
