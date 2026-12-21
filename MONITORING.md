@@ -392,8 +392,9 @@ All targets should show **UP** status. If DOWN, check:
 | NodeHighCPUUsage | CPU > 80% for 5m | Warning | Scale CPU, investigate |
 | NodeHighMemoryUsage | Memory > 85% for 5m | Warning | Scale memory, check leaks |
 | NodeHighDiskUsage | Disk > 90% | Critical | Clean disk, expand storage |
-| CriticalSecurityFinding | `security_scan_blocked_count > 0` | Critical | Fix vulnerability, rebuild |
-| BuildBlockedBySecurityGate | `security_gate_passed == 0` | Critical | Review security findings |
+> Note: the Prometheus/Grafana stack monitors app/infrastructure metrics only.
+> Security gate metrics (pass/fail, blocked findings, exception expiries) are
+> emitted by `scripts/security_metrics.py` (`make metrics`), not by Prometheus.
 
 ---
 

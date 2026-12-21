@@ -29,7 +29,7 @@ except ImportError:
 
 def load_yaml(path):
     if yaml is None:
-        print("[SECURITY GATE] PyYAML not installed. Install with: pip install pyyaml", file=sys.stderr)
+        print("[SECURITY GATE] PyYAML not installed. Install with: pip install -r requirements.txt", file=sys.stderr)
         sys.exit(2)
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)

@@ -1,0 +1,8 @@
+    def test_demo_insecure_fixture_is_outside_clean_scan_path(self):
+        # Guardrail: vulnerable demo fixture exists but clean IaC path is separate.
+        self.assertTrue((ROOT / 'demo/fixtures/terraform-insecure.tf').exists())
+        self.assertTrue((ROOT / 'terraform/main.tf').exists())
+        insecure = (ROOT / 'demo/fixtures/terraform-insecure.tf').read_text(encoding='utf-8')
+        clean = (ROOT / 'terraform/main.tf').read_text(encoding='utf-8')
+        self.assertIn('0.0.0.0/0', insecure)
+        self.assertNotIn('0.0.0.0/0', clean)

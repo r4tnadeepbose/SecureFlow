@@ -1,1 +1,2 @@
-PyYAML>=6.0
+# Development requirements: inherits hash-pinned gate dependencies from requirements.txt
+-r requirements.txt

@@ -62,5 +62,5 @@ gh api repos/:owner/:repo/branches/main/protection \
   -f block_creations=false
 ```
 
-> Note: GitHub branch protection rules are configured in the GitHub UI or API,
-> not stored as files in the repo. This document records the intended rule set.
+> Note: The ruleset is also applied as code via `scripts/setup-branch-protection.sh`.
+> This document records the intended rule set.

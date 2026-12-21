@@ -1,5 +1,13 @@
 # SecureFlow — DevSecOps Security Pipeline
 
+## Review this repo in 5 minutes
+
+- **What it is:** a demo + reference DevSecOps project (FastAPI app + React UI, Terraform, Docker, GitHub Actions) that shows enforceable security controls across the SDLC.
+- **Pipeline:** pre-commit secret scan, CI with Gitleaks + Semgrep + Trivy (FS/image) + Checkov, a fail-closed security gate (policy + manifest + exception expiry), SBOM + image scan + Cosign signing, and an OWASP ZAP baseline scan against a running app.
+- **Proof:** real PR screenshots (blocked + clean CI), local gate evidence, ZAP baseline report, local kind deployment proof, and a `make demo` transcript (`docs/evidence/make-demo.txt`).
+- **Run it locally:** `make test` → `make scan-all` → `make demo` (tools must be installed).
+- **Honest scope:** no AWS/cloud deployment; ZAP baseline is passive only; some reference monitoring/IaC configs are included as reference.
+
 ## What is this?
 
 SecureFlow is a DevSecOps portfolio project built around a small demo app (minimal React UI, FastAPI API, PostgreSQL). It demonstrates how security checks can be integrated across the SDLC: pre-commit secret scanning, CI security scans, policy-based gating, container/IaC scanning, and an OWASP ZAP baseline (passive) scan against a running staging app.
@@ -28,9 +36,9 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | SBOM + supply chain | Trivy (CycloneDX SBOM), Cosign (keyless signing) | CI job `SBOM + Image Scan + Sign` (artifacts: `sbom.cdx.json`, `sbom.cdx.bundle`) |
 | Infrastructure as Code | Terraform | `terraform/main.tf` (clean baseline), `demo/fixtures/terraform-insecure.tf` (demo) |
 | Runtime / DAST demo | OWASP ZAP, Docker Compose, kind/kubectl | `docker-compose.yml`, `k8s/demo/kind-demo.yaml`, `docs/evidence/` |
-| Monitoring & observability (reference) | Prometheus, Grafana | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml` |
+| Monitoring & observability | Prometheus, Grafana (app metrics only), security metrics script | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml`, `scripts/security_metrics.py` |
 
-**Flow:** code/branch → PR/CI trigger → unit tests + action-pin check + security scans → gate decision → Docker build + image scan/SBOM/sign → local staging/kind deploy proof + ZAP baseline (manual/local evidence). Prometheus/Grafana configs are included as reference monitoring setup.
+**Flow:** code/branch → PR/CI trigger → unit tests + action-pin check + security scans → gate decision → Docker build + image scan/SBOM/sign → local staging/kind deploy proof + ZAP baseline (manual/local evidence). Prometheus/Grafana configs are included as reference monitoring setup (app metrics only; no security-metrics dashboard).
 
 ## Architecture (What runs where)
 
@@ -38,9 +46,10 @@ This repo is a **working demo + reference implementation** (not a production-dep
 |---|---|
 | **GitHub Actions** (`.github/workflows/ci-security.yml`) | Primary automated security CI for push/PR (no AWS required): action-pin check, unit tests, Gitleaks, Semgrep, Trivy FS, Checkov, Security Gate, SBOM/image scan/sign. |
 | **Security Gate** (`scripts/security_gate.py`) | Single policy decision point. Reads scanner JSON reports, applies policy, fails closed on missing/invalid reports, validates manifest/exception rules. |
-| **Local runner** (`scripts/run-scans.ps1`) | Windows-friendly local scans (no cloud required for basic scans). |
+| **Makefile** | Unified local entrypoints: `make test`, `make scan-all`, `make demo`, `make metrics`. |
+| **scripts/run-scans.ps1** | Windows-friendly local scans (no cloud required for basic scans). |
 
-**Scan scope (clean vs demo):** CI blocking scans target `application/` and `terraform/` (clean paths). Intentionally vulnerable demos are kept in `demo/fixtures/` for evidence/training.
+**Scan scope (clean vs demo):** CI blocking scans target `application/` and `terraform/` (clean paths). Intentionally vulnerable demos are kept in `demo/fixtures/` for evidence/training. The top-level Java/Maven demo was removed; there is no top-level `src/` directory.
 
 ## Workflow
 
@@ -83,6 +92,7 @@ flowchart TD
 - **Exception enforcement:** approved exceptions in `security/exceptions/exceptions.yml` must have owner/approver/justification/expiry; expired or invalid approved exceptions fail the gate (template entries are ignored).
 - **Severity-based blocking:** e.g. any Gitleaks secret blocks; Semgrep ERROR blocks; Trivy HIGH/CRITICAL blocks; Checkov MEDIUM+ / high-risk checks block; ZAP medium/high blocks (per policy).
 - **Exit codes:** `0` pass, `1` blocked, `2` config/tool error.
+- Gate dependencies are hash-pinned: see `requirements.txt` (PyYAML only, pinned with hashes; regenerate with `pip-compile --generate-hashes requirements.in`).
 
 ## Local Validation
 
@@ -92,24 +102,29 @@ python scripts/check_action_pins.py
 docker build -t secureflow-app:local -f docker/Dockerfile .
 ```
 
+Or via Make: `make test`, `make scan-all`, `make demo`.
+
 ## Quick Start (Local)
 
-```powershell
+```bash
 # 1) Clone
 git clone https://github.com/r4tnadeepbose/SecureFlow.git
 cd SecureFlow
 
 # 2) Run unit tests (gate logic)
-python -m unittest discover -s tests -v
+make test
 
-# 3) Run local security scans (Windows)
-.\scripts\run-scans.ps1 all
+# 3) Run local security scans (Linux/macOS; tools must be installed)
+make scan-all
 
-# 4) Evaluate the security gate against reports
-python scripts/security_gate.py --policy security/policies/security-policy.yml --reports reports --build local
+# 4) Reproduce blocked -> remediated -> passing in one command
+make demo
+
+# 5) Security metrics (gate report + exceptions)
+make metrics
 ```
 
-Linux/macOS: `make test` and `make scan-all` (tools must be installed).
+Windows: use `.\scripts\run-scans.ps1 all` for the local scan runner (PowerShell wrapper).
 
 ## Demo Scenarios (What to show)
 
@@ -141,7 +156,7 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 |:--:|
 | <img src="docs/evidence/branch-protection-ruleset-2.png" alt="Branch protection required checks" width="720" /> |
 
-*Proof: `main` is protected with PR requirements, status checks, and force-push/deletion restrictions.*
+*Proof: `main` is protected with PR requirements, status checks, and force-push/deletion restrictions. The same ruleset can be re-applied as code via `scripts/setup-branch-protection.sh`.*
 
 ### Clean CI run passed (real)
 
@@ -149,7 +164,7 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 |:--:|
 | <img src="docs/evidence/pr-clean-ci-passed.png" alt="Clean CI run with all checks passed" width="720" /> |
 
-*Proof: a clean PR passed Gate Unit Tests, Gitleaks, Semgrep, Checkov, Trivy FS, and the Security Gate.*
+*Proof: a clean PR passed Gate Unit Tests, Gitleaks, Semgrep, Trivy FS, Checkov, and the Security Gate.*
 
 ### Local gate evidence (real, sanitized)
 
@@ -165,12 +180,16 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 ### K8s deployment proof (local kind)
 
-- Manifest: `k8s/demo/kind-demo.yaml` (minimal namespace/deployment/service)
+- Manifest: `k8s/demo/kind-demo.yaml` (hardened security context: runAsNonRoot, readOnlyRootFilesystem, no privilege escalation, dropped capabilities, resource limits)
 - Pods: `docs/evidence/k8s-kind-pods.txt`
 - Service: `docs/evidence/k8s-kind-svc.txt`
 - ZAP (against K8s-deployed app): `docs/evidence/zap-baseline-k8s-summary.json`, `docs/evidence/zap-baseline-k8s.html`
 
 *Proof: built `secureflow-app:local`, deployed to a local `kind` cluster, verified pod/service health, then ran ZAP baseline against the port-forwarded service.*
+
+### `make demo` transcript (real)
+
+- `docs/evidence/make-demo.txt` — blocked (exit 1) → remediated (exit 0) → passing (18/18 tests, 57 action pins, clean gate)
 
 Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
 
@@ -185,13 +204,17 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 - `docs/supply-chain.md` documents SHA pinning, SBOM, and signing/verification notes.
 - `docs/adr/` contains architecture decisions.
 - `security/exceptions/exceptions.yml` is a time-bound suppression template (owner/approver/expiry) enforced by the gate.
-- Branch protection / required checks must be enabled in GitHub repo settings (not enforceable by code alone).
+- Branch protection is applied as code via `scripts/setup-branch-protection.sh` (see `.github/branch-protection.md`).
+- Gate dependency pinning: `requirements.txt` (hash-pinned PyYAML); `requirements-dev.txt` inherits it.
+- Commit signing: commits are **not** GPG/SSH signed (no signing key is configured in this environment). This is a documented limitation, not a control.
+- Evidence index with commit/PR provenance: `docs/evidence/README.md`.
 
 ## Known Limitations (Honest)
 
 - GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Deployment proof is local (`docker compose` / `kind`) with evidence, not a production environment.
 - ZAP baseline is passive scanning only (spider + passive rules). Authenticated/active DAST requires app-specific scope/auth config and should never target production.
 - Some infrastructure/K8s/Vault/monitoring components remain reference configs; a minimal local `kind` deployment proof exists (`k8s/demo/kind-demo.yaml` + evidence), but this is not a production-grade cluster deployment.
+- Commits are not signed (no signing key configured).
 
 ## Reference / Attribution
 
@@ -202,5 +225,7 @@ Inspired by the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Veeramalla (
 - Inspired by: OWASP DevSecOps Guideline
 
 Built by **Ratnadeep Bose** as a portfolio project for Application Security / DevSecOps roles.
+
+Release: v1.0.0 (see Releases).
 
 <!-- ci-proof -->

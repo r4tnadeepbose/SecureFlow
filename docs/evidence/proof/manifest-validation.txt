@@ -1,0 +1,12 @@
+gate with --manifest (require-manifest) on clean reports
+exit code: 0
+[SECURITY GATE] gitleaks        (gitleaks    ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] sast            (semgrep     ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] dependency      (trivy       ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] iac             (checkov     ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] container       (trivy       ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] dast            (zap         ) -> PASS  blocked=0 reported=0
+
+[SECURITY GATE] Report: C:\Users\boser\AppData\Local\Temp\tmp_ik913om\security-gate-report.json
+[SECURITY GATE] Overall: PASSED
+[SECURITY GATE] Blocked=0 Reported=0

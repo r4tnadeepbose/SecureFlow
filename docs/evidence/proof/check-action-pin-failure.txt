@@ -1,0 +1,4 @@
+check_action_pins.py against deliberately tag-pinned action
+exit code: 1
+[action-pin-check] FAIL
+ - .github\workflows\zz-tmp-pin.yml:7: not a full SHA -> actions/checkout@v4
