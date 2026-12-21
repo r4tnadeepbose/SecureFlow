@@ -1,4 +1,4 @@
-# SecureFlow — DevSecOps Security Pipeline
+﻿# SecureFlow â€” DevSecOps Security Pipeline
 
 ## What is this?
 
@@ -16,7 +16,7 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Misconfigured infrastructure | Detects risky Terraform settings (public S3, wildcard IAM, open SG, etc.) | Checkov |
 | Runtime web risks | Passive baseline scan against a running staging app (not full active DAST) | OWASP ZAP Baseline |
 
-## DevOps Workflow (Tools Covered)
+## DevSecOps Workflow (Tools Covered)
 
 | Stage | Tool(s) | Where in this repo |
 |---|---|---|
@@ -29,7 +29,7 @@ This repo is a **working demo + reference implementation** (not a production-dep
 | Infrastructure as Code | Terraform | `terraform/main.tf` (clean baseline), `demo/fixtures/terraform-insecure.tf` (demo) |
 | Monitoring & observability (reference) | Prometheus, Grafana | `monitoring/prometheus/`, `monitoring/grafana/`, `docker-compose.monitoring.yml` |
 
-**Flow:** code/branch → PR/CI trigger → build+test (Maven/Java) + security scans → gate decision → container build/scan → staging deploy + ZAP baseline → manual approval → deploy (demo placeholder). Prometheus/Grafana configs are included as reference monitoring setup.
+**Flow:** code/branch â†’ PR/CI trigger â†’ build+test (Maven/Java) + security scans â†’ gate decision â†’ container build/scan â†’ staging deploy + ZAP baseline â†’ manual approval â†’ deploy (demo placeholder). Prometheus/Grafana configs are included as reference monitoring setup.
 
 ## Architecture (What runs where)
 
@@ -127,7 +127,7 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 |:--:|
 | <img src="docs/evidence/pr-blocked-gitleaks-secret.png" alt="PR blocked by Gitleaks secret scan" width="720" /> |
 
-*Proof: a PR containing an intentional secret was blocked — Gitleaks failed, downstream scans/gate were skipped, and merge was blocked by required review/checks.*
+*Proof: a PR containing an intentional secret was blocked â€” Gitleaks failed, downstream scans/gate were skipped, and merge was blocked by required review/checks.*
 
 ### Branch protection ruleset (real)
 
@@ -163,7 +163,7 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 
 Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
 
-**Lesson shown by the demo:** removing a leaked secret in a new commit is not enough if it remains in git history — rotate the secret and rewrite/clean history.
+**Lesson shown by the demo:** removing a leaked secret in a new commit is not enough if it remains in git history â€” rotate the secret and rewrite/clean history.
 
 ## Governance / Docs
 
