@@ -1,89 +1,53 @@
-# SecureFlow - PowerShell Security Scanner
-# Replaces `make` on Windows. Run individual scans or all at once.
+# SecureFlow - Windows local security scan runner
+# Produces JSON reports in ./reports for the security gate.
 
+param(
+  [ValidateSet('secrets','sast','iac','all')]
+  [string]$Scan = 'all'
+)
+
+$ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $repoRoot = Split-Path -Parent $scriptDir
-$scriptsDir = "$repoRoot\scripts"
+$reports = Join-Path $repoRoot 'reports'
 $pythonScripts = "C:\Users\boser\AppData\Local\Python\pythoncore-3.15-64\Scripts"
-
-# Add Python Scripts to PATH for this session
 $env:PATH = "$pythonScripts;$env:PATH"
+New-Item -ItemType Directory -Force -Path $reports | Out-Null
 
-Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "  SecureFlow Security Scanner (Windows)" -ForegroundColor Cyan
-Write-Host "========================================" -ForegroundColor Cyan
-
-# Convert repo root to forward slashes for Python compatibility
-$repoRootFwd = $repoRoot.Replace("\", "/")
-
-function Invoke-SecretScan {
-    Write-Host "`n[1/3] Secret Scan (Gitleaks-style)" -ForegroundColor Yellow
-    python "$scriptsDir\scan-secrets.py" --ci
+function Run-Secrets {
+  Write-Host "`n[1/4] Secret scan" -ForegroundColor Yellow
+  python "$repoRoot\scripts\scan-secrets.py" --path "$repoRoot" --report "$reports\gitleaks-results.json"
+  if ($LASTEXITCODE -ne 0) { $script:failed = $true }
 }
 
-function Invoke-Sast {
-    Write-Host "`n[2/3] SAST Scan (Semgrep)" -ForegroundColor Yellow
-    & "$pythonScripts\semgrep.exe" --config "$repoRoot\security\semgrep\rules.yml" --error "$repoRoot\06-Application-Security/"
+function Run-SAST {
+  Write-Host "`n[2/4] SAST (Semgrep)" -ForegroundColor Yellow
+  & "$pythonScripts\semgrep.exe" --config "$repoRoot\security\semgrep\rules.yml" --json --output "$reports\semgrep-results.json" "$repoRoot\application" "$repoRoot\06-Application-Security"
+  if ($LASTEXITCODE -ne 0) { $script:failed = $true }
 }
 
-function Invoke-IacScan {
-    Write-Host "`n[3/3] IaC Scan (Checkov)" -ForegroundColor Yellow
-    $tfDir = "$repoRootFwd/03-IaC/terraform"
-    $checkovCfg = "$repoRootFwd/03-IaC/terraform/checkov.yaml"
-    python -c @"
-import sys
-sys.argv = ['checkov', '-d', '$tfDir', '-c', '$checkovCfg', '--framework', 'terraform']
-from checkov.main import Checkov
-sys.exit(Checkov().run())
-"@
+function Run-IaC {
+  Write-Host "`n[3/4] IaC (Checkov)" -ForegroundColor Yellow
+  $tfDir = ($repoRoot + '\terraform')
+  $out = Join-Path $reports 'checkov-results.json'
+  python -c "import sys,json; sys.argv=['checkov','-d',r'$tfDir','--framework','terraform','-o','json']; from checkov.main import Checkov; Checkov().run()" 2>$null | python -c "import sys; s=sys.stdin.read(); i=s.find('{'); open(r'$out','w',encoding='utf-8').write(s[i:] if i>=0 else s)" 
+  if (-not (Test-Path $out) -or ((Get-Item $out).Length -lt 2)) { $script:failed = $true }
 }
 
-function Invoke-All {
-    $failed = $false
-
-    Write-Host "`n>>> Running all security scans..." -ForegroundColor Cyan
-
-    Write-Host "`n[1/3] Secret Scan" -ForegroundColor Yellow
-    python "$scriptsDir\scan-secrets.py" --ci
-    if ($LASTEXITCODE -ne 0) { $failed = $true }
-
-    Write-Host "`n[2/3] SAST Scan" -ForegroundColor Yellow
-    & "$pythonScripts\semgrep.exe" --config "$repoRoot\security\semgrep\rules.yml" --error "$repoRoot\06-Application-Security/"
-    if ($LASTEXITCODE -ne 0) { $failed = $true }
-
-    Write-Host "`n[3/3] IaC Scan" -ForegroundColor Yellow
-    $tfDir = "$repoRootFwd/03-IaC/terraform"
-    $checkovCfg = "$repoRootFwd/03-IaC/terraform/checkov.yaml"
-    python -c @"
-import sys
-sys.argv = ['checkov', '-d', '$tfDir', '-c', '$checkovCfg', '--framework', 'terraform']
-from checkov.main import Checkov
-sys.exit(Checkov().run())
-"@
-    if ($LASTEXITCODE -ne 0) { $failed = $true }
-
-    Write-Host "`n========================================" -ForegroundColor Cyan
-    if ($failed) {
-        Write-Host "RESULT: ONE OR MORE SCANS FAILED (security issues found)" -ForegroundColor Red
-    } else {
-        Write-Host "RESULT: ALL SCANS PASSED" -ForegroundColor Green
-    }
-    Write-Host "========================================`n" -ForegroundColor Cyan
+function Run-Gate {
+  Write-Host "`n[4/4] Security gate" -ForegroundColor Yellow
+  python "$repoRoot\scripts\security_gate.py" --policy "$repoRoot\security\policies\security-policy.local.yml" --reports "$reports" --build local
+  if ($LASTEXITCODE -ne 0) { $script:failed = $true }
 }
 
-# Parse arguments
-$command = $args[0] -replace "--",""
-
-switch ($command) {
-    "secrets" { Invoke-SecretScan }
-    "sast"    { Invoke-Sast }
-    "iac"     { Invoke-IacScan }
-    "all"     { Invoke-All }
-    default {
-        Write-Host "`nUsage: .\scripts\run-scans.ps1 <secrets|sast|iac|all>"
-        Write-Host "  secrets - Scan for hardcoded passwords/keys"
-        Write-Host "  sast    - Semgrep SAST scan"
-        Write-Host "  iac     - Checkov IaC scan"
-        Write-Host "  all     - Run all three scans`n"
-    }
+$failed = $false
+switch ($Scan) {
+  'secrets' { Run-Secrets }
+  'sast'    { Run-SAST }
+  'iac'     { Run-IaC }
+  'all'     { Run-Secrets; Run-SAST; Run-IaC; Run-Gate }
 }
+
+Write-Host ""
+if ($failed) { Write-Host "RESULT: FAILED (findings or gate block)" -ForegroundColor Red; exit 1 }
+Write-Host "RESULT: PASSED" -ForegroundColor Green

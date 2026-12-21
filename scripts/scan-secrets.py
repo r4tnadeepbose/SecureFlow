@@ -18,6 +18,7 @@ Exit codes:
 """
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -93,6 +94,7 @@ def main():
     parser.add_argument("--path", default=".", help="Folder to scan (default: current dir)")
     parser.add_argument("--file", help="Single file to scan")
     parser.add_argument("--ci", action="store_true", help="Exit 1 if any secret is found (CI mode)")
+    parser.add_argument("--report", help="Write gitleaks-compatible JSON report to this path")
     args = parser.parse_args()
 
     root = Path(args.path)
@@ -107,6 +109,16 @@ def main():
         findings_map = scan_repo(root)
 
     total = print_findings(findings_map)
+
+    if args.report:
+        leaks = []
+        for path, findings in findings_map.items():
+            for line_no, label, match in findings:
+                leaks.append({"RuleID": label, "File": path, "StartLine": line_no, "Secret": match})
+        report_path = Path(args.report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps({"leaks": leaks}, indent=2), encoding="utf-8")
+        print(f"Report written: {report_path}")
 
     print("\n------------------------------------------------------------")
     print(f"SecureFlow secret scan complete: {total} finding(s)")

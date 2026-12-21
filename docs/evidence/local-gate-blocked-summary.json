@@ -1,0 +1,32 @@
+{
+  "build_number": "local-evidence",
+  "evaluated_at": "2026-12-21T16:24:48.977871+00:00",
+  "policy": "security/policies/security-policy.local.yml",
+  "policy_sha256": "d1033d1ea09109d3b6afd630a9041d94efcf59fae8c5e93d8e6f12de58e81de9",
+  "overall_passed": false,
+  "total_blocked": 117,
+  "total_reported": 0,
+  "stages": {
+    "gitleaks": {
+      "tool": "gitleaks",
+      "passed": false,
+      "blocked_count": 71,
+      "reported_count": 0,
+      "finding_count": 71
+    },
+    "sast": {
+      "tool": "semgrep",
+      "passed": false,
+      "blocked_count": 3,
+      "reported_count": 0,
+      "finding_count": 3
+    },
+    "iac": {
+      "tool": "checkov",
+      "passed": false,
+      "blocked_count": 43,
+      "reported_count": 0,
+      "finding_count": 43
+    }
+  }
+}

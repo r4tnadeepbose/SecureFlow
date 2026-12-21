@@ -1,0 +1,26 @@
+# Local blocked run (Windows, real scan output summary)
+# Command: powershell -ExecutionPolicy Bypass -File scripts/run-scans.ps1 all
+# Policy: security/policies/security-policy.local.yml (local demo: gitleaks+semgrep+checkov)
+
+[1/4] Secret scan
+- 71 finding(s) detected (hardcoded secrets/passwords/tokens in demo files)
+- Report: reports/gitleaks-results.json
+
+[2/4] SAST (Semgrep)
+- 3 blocking findings (ERROR) in 2 files
+- Rules: security/semgrep/rules.yml
+- Report: reports/semgrep-results.json
+
+[3/4] IaC (Checkov)
+- Terraform scan completed
+- 43 failed checks (see reports/checkov-results.json)
+- Report: reports/checkov-results.json
+
+[4/4] Security gate
+[SECURITY GATE] gitleaks        (gitleaks    ) -> BLOCK  blocked=71 reported=0
+[SECURITY GATE] sast            (semgrep     ) -> BLOCK  blocked=3 reported=0
+[SECURITY GATE] iac             (checkov     ) -> BLOCK  blocked=43 reported=0
+
+[SECURITY GATE] Overall: FAILED - BUILD BLOCKED
+[SECURITY GATE] Blocked=117 Reported=0
+EXIT: 1

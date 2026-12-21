@@ -101,13 +101,14 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 | Insecure Terraform | Public S3 / open SG / wildcard IAM | Checkov fails checks |
 | DAST | Run ZAP baseline against staging app | ZAP report generated; gate evaluates risk |
 
-## Evidence to Capture (for interviews)
+## Evidence
 
-- Unit test output: `python -m unittest discover -s tests -v` (gate fail-closed behavior)
-- Gitleaks/Semgrep/Trivy/Checkov JSON reports (`reports/`)
-- `reports/security-gate-report.json` and `security-gate-summary.txt` (includes policy SHA256)
-- A failed CI run (blocked by a real finding) and a passing run after remediation (capture screenshots/logs in `docs/evidence/`)
-- Jenkins console output / stage view (when Jenkins is running)
+- Real local blocked run (sanitized): `docs/evidence/local-gate-blocked.txt`
+- Real local gate-pass run (clean fixtures): `docs/evidence/local-gate-pass.txt`
+- Sanitized gate JSON summaries: `docs/evidence/local-gate-blocked-summary.json`, `docs/evidence/local-gate-pass-summary.json`
+- Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
+
+Still recommended for maximum credibility: GitHub Actions blocked→fixed PR screenshots, Jenkins stage view, and branch protection screenshot.
 
 ## Governance / Docs
 

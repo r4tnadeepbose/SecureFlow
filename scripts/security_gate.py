@@ -39,7 +39,7 @@ def load_json(path):
     if not os.path.exists(path):
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             return json.load(f)
     except Exception as exc:  # noqa: BLE001
         return {"__parse_error__": str(exc)}

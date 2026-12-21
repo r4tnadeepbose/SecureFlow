@@ -1,0 +1,34 @@
+# Local Windows demo policy (scans available without Docker/Trivy/ZAP)
+# Full policy: security-policy.yml (used in CI)
+
+version: "1.0"
+
+gitleaks:
+  enabled: true
+  tool: gitleaks
+
+semgrep:
+  enabled: true
+  tool: semgrep
+
+trivy_dependency:
+  enabled: false
+  tool: trivy
+
+checkov:
+  enabled: true
+  tool: checkov
+  block_on_severity: "medium"
+  always_block_checks:
+    - "CKV_AWS_20"
+    - "CKV_AWS_21"
+    - "CKV_AWS_24"
+    - "CKV_AWS_145"
+
+trivy_image:
+  enabled: false
+  tool: trivy
+
+owasp_zap:
+  enabled: false
+  tool: zap

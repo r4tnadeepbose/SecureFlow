@@ -1,0 +1,29 @@
+{
+  "build_number": "clean-demo",
+  "evaluated_at": "2026-12-21T16:25:06.898599+00:00",
+  "policy": "security/policies/security-policy.local.yml",
+  "policy_sha256": "d1033d1ea09109d3b6afd630a9041d94efcf59fae8c5e93d8e6f12de58e81de9",
+  "overall_passed": true,
+  "total_blocked": 0,
+  "total_reported": 0,
+  "stages": {
+    "gitleaks": {
+      "tool": "gitleaks",
+      "passed": true,
+      "blocked_count": 0,
+      "reported_count": 0
+    },
+    "sast": {
+      "tool": "semgrep",
+      "passed": true,
+      "blocked_count": 0,
+      "reported_count": 0
+    },
+    "iac": {
+      "tool": "checkov",
+      "passed": true,
+      "blocked_count": 0,
+      "reported_count": 0
+    }
+  }
+}

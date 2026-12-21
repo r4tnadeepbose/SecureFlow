@@ -1,0 +1,9 @@
+[SECURITY GATE] gitleaks        (gitleaks    ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] sast            (semgrep     ) -> PASS  blocked=0 reported=0
+[SECURITY GATE] iac             (checkov     ) -> PASS  blocked=0 reported=0
+
+[SECURITY GATE] Report: reports-clean-demo\security-gate-report.json
+[SECURITY GATE] Overall: PASSED
+[SECURITY GATE] Blocked=0 Reported=0
+
+EXIT:0
