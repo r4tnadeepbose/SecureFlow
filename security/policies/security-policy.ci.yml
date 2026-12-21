@@ -1,0 +1,35 @@
+# CI policy (GitHub Actions, no Docker/DAST in this workflow)
+# Full demo policy: security-policy.yml
+
+version: "1.0"
+
+gitleaks:
+  enabled: true
+  tool: gitleaks
+
+semgrep:
+  enabled: true
+  tool: semgrep
+
+trivy_dependency:
+  enabled: true
+  tool: trivy
+  block_on_severity: "high"
+
+checkov:
+  enabled: true
+  tool: checkov
+  block_on_severity: "high"
+  always_block_checks:
+    - "CKV_AWS_20"
+    - "CKV_AWS_21"
+    - "CKV_AWS_24"
+    - "CKV_AWS_145"
+
+trivy_image:
+  enabled: false
+  tool: trivy
+
+owasp_zap:
+  enabled: false
+  tool: zap

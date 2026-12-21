@@ -136,7 +136,7 @@ pipeline {
                   set +e
                   semgrep --config security/semgrep/rules.yml \
                     --json --output reports/semgrep-results.json \
-                    --severity ERROR,WARNING application/
+                    application/
                   rc=$?
                   set -e
                   if [ ! -s reports/semgrep-results.json ]; then
