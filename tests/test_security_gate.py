@@ -192,6 +192,58 @@ class SecurityGateTests(unittest.TestCase):
             r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--exceptions", str(ex)], cwd=str(ROOT), capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_manifest_missing_when_required_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--manifest", str(rd / 'missing.json'), "--require-manifest"], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("Manifest", r.stdout + r.stderr)
+
+    def test_approved_exception_missing_approver_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            ex = rd / "exceptions.yml"
+            ex.write_text('''exceptions:
+  - id: EX-2
+    tool: semgrep
+    justification: test
+    approver: ""
+    requested_by: dev
+    expires_at: "2099-01-01"
+    status: approved
+''', encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--exceptions", str(ex)], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("missing fields", (r.stdout + r.stderr).lower())
+
+    def test_approved_exception_missing_expiry_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            base_reports(rd)
+            ex = rd / "exceptions.yml"
+            ex.write_text('''exceptions:
+  - id: EX-3
+    tool: semgrep
+    justification: test
+    approver: sec
+    requested_by: dev
+    status: approved
+''', encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "--policy", str(POLICY), "--reports", str(rd), "--build", "test", "--exceptions", str(ex)], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("missing fields", (r.stdout + r.stderr).lower())
+
+    def test_demo_insecure_fixture_is_outside_clean_scan_path(self):
+        # Guardrail: vulnerable demo fixture exists but clean IaC path is separate.
+        self.assertTrue((ROOT / 'demo/fixtures/terraform-insecure.tf').exists())
+        self.assertTrue((ROOT / 'terraform/main.tf').exists())
+        insecure = (ROOT / 'demo/fixtures/terraform-insecure.tf').read_text(encoding='utf-8')
+        clean = (ROOT / 'terraform/main.tf').read_text(encoding='utf-8')
+        self.assertIn('0.0.0.0/0', insecure)
+        self.assertNotIn('0.0.0.0/0', clean)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ This runbook covers the response when a secret is committed to this repository (
 ### 2) Revoke / Rotate (first priority for real secrets)
 - Revoke/disable the exposed credential at the provider immediately.
 - Rotate replacement secret (new key/token/password).
-- Update secret store (GitHub Actions secrets / vault / env manager) — never commit replacement.
+- Update secret store (GitHub Actions secrets / vault / env manager) - never commit replacement.
 
 ### 3) Eradicate from Git History (if committed)
 - Remove the secret from working tree and config.

@@ -259,6 +259,12 @@ jobs:
         run: |
           cosign sign-blob --yes --bundle sbom.cdx.bundle sbom.cdx.json
           echo "SBOM signed (keyless). Bundle: sbom.cdx.bundle"
+      - name: Verify SBOM signature bundle (keyless)
+        if: github.event_name != 'pull_request'
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          cosign verify-blob             --bundle sbom.cdx.bundle             --certificate-oidc-issuer https://token.actions.githubusercontent.com             --certificate-identity-regexp "https://github.com/${{ github.repository }}/.*"             sbom.cdx.json
       - name: Upload supply-chain artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

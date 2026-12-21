@@ -181,7 +181,10 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 - `CODEOWNERS` protects security-sensitive paths (gate, workflows, policy, IaC, Docker/K8s).
 - `docs/threat-model.md` documents demo-scope threats and trust boundaries.
 - `docs/incident-response.md` defines the leaked-secret response runbook (contain, rotate, rewrite history, verify).
-- `security/exceptions/exceptions.yml` is a time-bound suppression template (owner/approver/expiry).
+- `docs/owasp-mapping.md` maps controls to implementation/evidence.
+- `docs/supply-chain.md` documents SHA pinning, SBOM, and signing/verification notes.
+- `docs/adr/` contains architecture decisions.
+- `security/exceptions/exceptions.yml` is a time-bound suppression template (owner/approver/expiry) enforced by the gate.
 - Branch protection / required checks must be enabled in GitHub repo settings (not enforceable by code alone).
 
 ## Known Limitations (Honest)
@@ -190,9 +193,9 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 - ZAP baseline is passive scanning only (spider + passive rules). Authenticated/active DAST requires app-specific scope/auth config and should never target production.
 - Some infrastructure/K8s/Vault/monitoring components remain reference configs; a minimal local `kind` deployment proof exists (`k8s/demo/kind-demo.yaml` + evidence), but this is not a production-grade cluster deployment.
 
-## Reference
+## Reference / Attribution
 
-This project follows the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Veeramalla (iam-veeramalla)**.
+Inspired by the **DevSecOps-Zero-to-Hero** curriculum by **Abhishek Veeramalla (iam-veeramalla)** (adapted and extended with gate hardening, tests, evidence, and supply-chain controls).
 
 - Video: https://youtu.be/g85PQvDI8Cc
 - Reference repository: https://github.com/iam-veeramalla/DevSecOps-Zero-to-Hero
