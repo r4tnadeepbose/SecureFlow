@@ -161,6 +161,15 @@ Linux/macOS: `make test` and `make scan-all` (tools must be installed).
 - Summary: `docs/evidence/zap-baseline-summary.json` (0 FAIL, 3 WARN, 65 PASS)
 - Report: `docs/evidence/zap-baseline-report.html`
 
+### K8s deployment proof (local kind)
+
+- Manifest: `k8s/demo/kind-demo.yaml` (minimal namespace/deployment/service)
+- Pods: `docs/evidence/k8s-kind-pods.txt`
+- Service: `docs/evidence/k8s-kind-svc.txt`
+- ZAP (against K8s-deployed app): `docs/evidence/zap-baseline-k8s-summary.json`, `docs/evidence/zap-baseline-k8s.html`
+
+*Proof: built `secureflow-app:local`, deployed to a local `kind` cluster, verified pod/service health, then ran ZAP baseline against the port-forwarded service.*
+
 Raw scanner JSON reports are generated locally in `reports/` (gitignored because they may contain sensitive demo strings).
 
 **Lesson shown by the demo:** removing a leaked secret in a new commit is not enough if it remains in git history — rotate the secret and rewrite/clean history.
@@ -178,7 +187,7 @@ Raw scanner JSON reports are generated locally in `reports/` (gitignored because
 - GitHub Actions is configured for no-AWS security scanning (no cloud deploy). Jenkins includes deploy/DAST stages for a local/staging demo.
 - The "production deployment" stage is a manual-approval placeholder; real deployment would target a controlled environment with approved credentials. No production environment is deployed by this repo.
 - ZAP baseline is passive scanning only (spider + passive rules). Authenticated/active DAST requires app-specific scope/auth config and should never target production.
-- Some infrastructure/K8s/Vault components are reference configs and should be validated in a real cluster/environment before calling them production-ready.
+- Some infrastructure/K8s/Vault components remain reference configs; a minimal local `kind` deployment proof exists (`k8s/demo/kind-demo.yaml` + evidence), but this is not a production-grade cluster deployment.
 
 ## Reference
 

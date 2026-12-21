@@ -69,7 +69,8 @@ reports/
 
 # --- Kubernetes / Helm ---
 kubeconfig
-kind*
+kind.exe
+/kind
 
 # --- Misc ---
 *.log

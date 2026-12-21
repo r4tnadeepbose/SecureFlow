@@ -1,0 +1,9 @@
+{
+  "target": "http://localhost:8001 (kind port-forward to secureflow-demo/secureflow-app)",
+  "scan_type": "baseline-passive",
+  "tool": "OWASP ZAP baseline",
+  "fail_new": 0,
+  "warn_new": 3,
+  "pass": 65,
+  "notes": "Scanned app deployed on local kind cluster (kubectl port-forward). Baseline/passive only."
+}
