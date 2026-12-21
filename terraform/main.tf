@@ -17,7 +17,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "app_assets" {
-  bucket = "secureflow-app-assets-\"
+  bucket = "secureflow-app-assets-${var.environment}"
 }
 
 resource "aws_s3_bucket_public_access_block" "app_assets" {
