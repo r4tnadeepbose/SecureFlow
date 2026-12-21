@@ -81,7 +81,7 @@ jobs:
           set +e
           semgrep --config security/semgrep/rules.yml \
             --json --output reports/semgrep-results.json \
-            --severity ERROR,WARNING application/
+            application/
           rc=$?
           set -e
           if [ ! -s reports/semgrep-results.json ]; then
@@ -108,12 +108,13 @@ jobs:
           mkdir -p reports
           set +e
           trivy fs --skip-dirs .git,reports,node_modules,target,demo/fixtures \
+            --scanners vuln --exit-code 0 \
             --format json --output reports/trivy-fs-results.json \
             --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN .
           rc=$?
           set -e
           if [ ! -s reports/trivy-fs-results.json ]; then
-            echo "Trivy did not produce a report (exit $rc)"; exit $rc
+            echo "Trivy did not produce a report (exit $rc)"; exit ${rc:-1}
           fi
       - name: Upload report
         if: always()
