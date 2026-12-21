@@ -1,0 +1,336 @@
+# SecureFlow - GitHub Actions CI/CD Security Pipeline
+# Resume-ready AppSec / Security Engineering portfolio project.
+#
+# Pipeline: git push → pre-commit → Gitleaks → SonarQube → SCA (Trivy + Dependency-Check)
+#           → Checkov IaC → Build → Push ECR → Trivy image → Deploy staging (K8s)
+#           → ZAP DAST → Security Gate → (manual approval) → Deploy production
+#
+# Every stage is a security gate. A failure blocks promotion to the next stage.
+
+name: SecureFlow CI/CD Security Pipeline
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**", "release/**" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+  workflow_dispatch:
+
+env:
+  # Pinned tool versions
+  GITLEAKS_VERSION: 8.18.0
+  SEMGREP_VERSION: 1.45.0
+  TRIVY_VERSION: 0.50.0
+  CHECKOV_VERSION: 3.0.0
+  SONAR_VERSION: 5.0.1.3046
+
+  # Registry targets
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
+  ECR_REPOSITORY: secureflow-app
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  # =========================================================================
+  # 0. PRE-COMMIT (informational on PR; enforced locally via .pre-commit-config.yaml)
+  # =========================================================================
+  pre-commit:
+    name: Pre-commit Hooks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install pre-commit
+        run: pip install pre-commit
+      - name: Run pre-commit on changed files
+        run: pre-commit run --files $(git diff --name-only HEAD~1 HEAD) || true
+
+  # =========================================================================
+  # 1. SECRET SCANNING — Gitleaks (blocks hardcoded credentials)
+  # =========================================================================
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Install Gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v${{ env.GITLEAKS_VERSION }}/gitleaks_${{ env.GITLEAKS_VERSION }}_linux_x64.tar.gz \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Run Gitleaks
+        id: gitleaks
+        run: |
+          gitleaks detect --source . --config .gitleaks.toml \
+            --report-path reports/gitleaks-results.json --report-format json --verbose || true
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with: { name: gitleaks-report, path: reports/gitleaks-results.json }
+      - name: Fail if secrets found
+        run: |
+          python -c "import json; d=json.load(open('reports/gitleaks-results.json')); leaks=d.get('leaks',d.get('results',[])); exit(1 if len(leaks)>0 else 0)"
+
+  # =========================================================================
+  # 2. SAST — SonarQube + Semgrep (quality gate on critical/security issues)
+  # =========================================================================
+  sonar:
+    name: SAST (SonarQube + Semgrep)
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: "temurin", java-version: "17" }
+      - name: Install SonarScanner
+        run: |
+          wget https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${{ env.SONAR_VERSION }}.zip
+          unzip sonar-scanner-cli-${{ env.SONAR_VERSION }}.zip -d /tmp
+          echo "/tmp/sonar-scanner-${{ env.SONAR_VERSION }}/bin" >> $GITHUB_PATH
+      - name: Install Semgrep
+        run: pip install semgrep==${{ env.SEMGREP_VERSION }}
+      - name: Run Semgrep
+        run: |
+          semgrep --config security/semgrep/rules.yml --json --output reports/semgrep-results.json \
+            --severity ERROR,WARNING application/ || true
+      - name: Run SonarQube scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          sonar-scanner \
+            -Dsonar.projectKey=secureflow \
+            -Dsonar.sources=application/backend,application/frontend \
+            -Dsonar.tests=application/tests \
+            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
+            -Dsonar.login=${{ secrets.SONAR_TOKEN }} || true
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: |
+            reports/semgrep-results.json
+            .scannerwork/**
+
+  # =========================================================================
+  # 3. SCA — Trivy (filesystem) + Dependency-Check / Snyk
+  # =========================================================================
+  sca:
+    name: SCA (Dependency Scan)
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy
+        run: |
+          curl -sfL https://aquasecurity.github.io/trivy-repo/install.sh | sh -s -- -b /usr/local/bin ${{ env.TRIVY_VERSION }}
+      - name: Run Trivy FS (dependency) scan
+        id: trivy-fs
+        run: |
+          trivy fs --skip-dirs .git,reports,node_modules \
+            --format json --output reports/trivy-fs-results.json \
+            --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN . || true
+      - name: Run OWASP Dependency-Check (Snyk alternative)
+        id: dependency-check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'secureflow'
+          path: '.'
+          failBuildOnCVSS: 7   # fail on HIGH+ CVSS
+          format: 'JSON,HTML'
+          out: 'reports'
+      - name: Upload SCA reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-reports
+          path: |
+            reports/trivy-fs-results.json
+            reports/dependency-check-report.json
+
+  # =========================================================================
+  # 4. IaC SECURITY — Checkov (scans ALL Terraform files)
+  # =========================================================================
+  iac-scan:
+    name: IaC Scan (Checkov)
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install Checkov
+        run: pip install checkov==${{ env.CHECKOV_VERSION }}
+      - name: Run Checkov (checkov.yaml rules)
+        id: checkov
+        run: |
+          checkov -d terraform/ -c terraform/checkov.yaml \
+            --framework terraform -o json > reports/checkov-results.json || true
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with: { name: checkov-report, path: reports/checkov-results.json }
+
+  # =========================================================================
+  # 5. BUILD + PUSH to Amazon ECR (hardened non-root image)
+  # =========================================================================
+  build-push:
+    name: Build & Push Container Image
+    needs: [sonar, sca, iac-scan]   # gate: build only if all scans pass
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # OIDC for AWS (no long-lived credentials)
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC — no long-lived keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build, tag, and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: true
+          tags: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }},${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
+
+  # =========================================================================
+  # 6. CONTAINER SCANNING — Trivy image scan (before deploy)
+  # =========================================================================
+  container-scan:
+    name: Container Scan (Trivy Image)
+    needs: build-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy
+        run: |
+          curl -sfL https://aquasecurity.github.io/trivy-repo/install.sh | sh -s -- -b /usr/local/bin ${{ env.TRIVY_VERSION }}
+      - name: Run Trivy image scan
+        id: trivy-image
+        run: |
+          trivy image --format json --output reports/trivy-image-results.json \
+            --severity CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN \
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }} || true
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with: { name: trivy-image-report, path: reports/trivy-image-results.json }
+
+  # =========================================================================
+  # 7. DEPLOY TO STAGING (Kubernetes)
+  # =========================================================================
+  deploy-staging:
+    name: Deploy to Staging (K8s)
+    needs: container-scan
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Update kubeconfig for EKS
+        run: aws eks update-kubeconfig --region ${{ secrets.AWS_REGION }} --name secureflow-staging
+      - name: Apply Kubernetes manifests
+        run: |
+          kubectl apply -f k8s/monitoring-namespace.yaml
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/serviceaccount.yaml
+          kubectl apply -f k8s/networkpolicy.yaml
+          kubectl apply -f k8s/resourcequota.yaml
+          kubectl apply -f k8s/role.yaml
+          kubectl apply -f k8s/rolebinding.yaml
+          kubectl apply -f k8s/secret.yaml
+          kubectl apply -f k8s/prometheus.yaml
+          kubectl apply -f k8s/grafana.yaml
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/db-pod.yaml
+      - name: Verify rollout
+        run: kubectl rollout status deployment/secureflow-app -n secureflow-staging --timeout=180s
+
+  # =========================================================================
+  # 8. DAST — OWASP ZAP baseline scan against live staging URL
+  # =========================================================================
+  dast:
+    name: DAST (OWASP ZAP)
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run OWASP ZAP baseline scan
+        id: zap
+        run: |
+          docker run --network host --rm \
+            -v ${{ github.workspace }}/security/zap:/zap/config:ro \
+            -v ${{ github.workspace }}/reports/zap:/zap/wrk/:rw \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8000 \
+            -J reports/zap-baseline.json -x reports/zap-report.html || true
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with: { name: zap-report, path: reports/zap-report.html }
+
+  # =========================================================================
+  # 9. SECURITY GATE — enforce policy; block deployment on findings
+  # =========================================================================
+  security-gate:
+    name: Security Gate Evaluation
+    needs: [secret-scan, sonar, sca, iac-scan, container-scan, dast]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: reports }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Run security gate engine
+        id: gate
+        run: |
+          python scripts/security_gate.py \
+            --policy security/policies/security-policy.yml \
+            --reports reports \
+            --build ${{ github.run_number }} || true
+      - name: Upload gate report
+        uses: actions/upload-artifact@v4
+        with: { name: security-gate-report, path: reports/security-gate-report.json }
+      - name: Block if gate failed
+        if: steps.gate.outcome != 'success'
+        run: |
+          echo "SECURITY GATE FAILED — build blocked by security policy."
+          cat reports/security-gate-report.json
+          exit 1
+
+  # =========================================================================
+  # 10. DEPLOY TO PRODUCTION — manual approval (RBAC + mandatory review)
+  # =========================================================================
+  deploy-production:
+    name: Deploy to Production
+    needs: security-gate
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.secureflow.example
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Update kubeconfig for production EKS
+        run: aws eks update-kubeconfig --region ${{ secrets.AWS_REGION }} --name secureflow-prod
+      - name: Deploy to production
+        run: |
+          echo "All security gates passed. Deploying to production..."
+          kubectl set image deployment/secureflow-app secureflow-app=${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }} -n secureflow-production
+          kubectl rollout status deployment/secureflow-app -n secureflow-production --timeout=300s

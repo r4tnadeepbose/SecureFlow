@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: secureflow-app-rolebinding
+  namespace: secureflow-staging
+subjects:
+  - kind: ServiceAccount
+    name: secureflow-app-sa
+    namespace: secureflow-staging
+roleRef:
+  kind: Role
+  name: secureflow-app-role
+  apiGroup: rbac.authorization.k8s.io
+# Binds the SA to the Role — defines who (SA) can do what (Role) where (namespace).

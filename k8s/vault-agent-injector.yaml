@@ -1,0 +1,28 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: vault-agent-injector
+webhooks:
+  - name: vault.hashicorp.com
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+        operations: ["CREATE"]
+        scope: "*"
+    clientConfig:
+      url: https://vault-agent-injector.vault.svc:443/mutate
+      caBundle: Cg==   # placeholder — replace with real CA bundle
+    sideEffects: None
+    admissionReviewVersions: ["v1", "v1beta1"]
+    failurePolicy: Fail
+    # The Vault agent injector automatically injects a Vault Agent sidecar
+    # that authenticates via Kubernetes auth method and fetches secrets
+    # from Vault, replacing long-lived credentials and .env files.
+
+---
+# Example: pod annotation pattern that triggers Vault agent injection
+# Add these annotations to any deployment needing secrets from Vault:
+#   vault.hashicorp.com/agent-inject: "true"
+#   vault.hashicorp.com/role: "secureflow-app"
+#   vault.hashicorp.com/agent-inject-secret-database-password: "secret/data/secureflow/db"

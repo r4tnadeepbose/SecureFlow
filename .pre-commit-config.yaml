@@ -1,0 +1,49 @@
+# SecureFlow - Pre-commit hooks
+# Shift-left: secrets and insecure patterns are caught BEFORE the commit is created.
+# Install:  pip install pre-commit   &&   pre-commit install
+
+repos:
+  # --- Built-in hooks ---
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-ast
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  # --- Secret scanning: block commits containing credentials ---
+  - repo: https://github.com/detect-secrets/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [
+            '--baseline', '.secrets.baseline',
+            '--exclude-files', '\.gitignore$|\.pre-commit-config\.yaml$|reports/|terraform/\.terraform/'
+          ]
+
+  # --- Custom hook: deep secret + token scan (blocks commit) ---
+  - repo: local
+    hooks:
+      - id: secureflow-secret-scan
+        name: SecureFlow Secret Scan (blocks commit)
+        entry: scripts/pre-commit-scan.sh
+        language: script
+        types: [python, yaml, tf, json, env, txt]
+        pass_filenames: true
+        always_run: true
+
+  # --- SAST: Semgrep on changed Python files ---
+  - repo: https://github.com/semgrep/semgrep
+    rev: v1.45.0
+    hooks:
+      - id: semgrep
+        args: [
+            '--config', 'security/semgrep/rules.yml',
+            '--error',
+            '--severity', 'ERROR,WARNING'
+          ]
+        files: '\.py$'

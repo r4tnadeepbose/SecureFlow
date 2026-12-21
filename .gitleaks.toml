@@ -1,0 +1,48 @@
+[rules]
+# SecureFlow - Gitleaks configuration (root)
+# Scans for exposed secrets committed to the repository.
+
+[[rules]]
+id = "aws-access-key"
+description = "Detects AWS access key IDs"
+regex = '''AKIA[0-9A-Z]{16}'''
+secret_group = 1
+
+[[rules]]
+id = "aws-secret-key"
+description = "Detects AWS secret access keys"
+regex = '''(?i)aws[_-]?secret[_-]?access[_-]?key["'\''\\s]*[:=]["'\''\\s]*([A-Za-z0-9/+=]{40})'''
+secret_group = 1
+
+[[rules]]
+id = "generic-api-key"
+description = "Detects generic API keys / secrets / passwords"
+regex = '''(?i)(api[_-]?key|secret|token|password|passwd|pwd)["'\''\\s]*[:=]["'\''\\s]*[^\s]{8,}'''
+secret_group = 1
+
+[[rules]]
+id = "stripe-secret-key"
+description = "Detects Stripe secret keys"
+regex = '''sk_(live|test)_[0-9a-zA-Z]{24,}'''
+secret_group = 1
+
+[[rules]]
+id = "github-token"
+description = "Detects GitHub tokens"
+regex = '''gh[pousr]_[0-9a-zA-Z]{36,}'''
+secret_group = 1
+
+[[rules]]
+id = "private-key"
+description = "Detects private key blocks"
+regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
+secret_group = 1
+
+[allowlist]
+paths = [
+  ".git/",
+  "reports/",
+  "node_modules/",
+  ".venv/",
+  ".secrets.baseline",
+]

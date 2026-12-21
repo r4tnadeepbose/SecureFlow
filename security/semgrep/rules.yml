@@ -1,0 +1,88 @@
+# SecureFlow - Semgrep custom SAST rules
+# Detects insecure coding patterns in the Python application.
+# Run: semgrep --config security/semgrep/rules.yml 06-Application-Security/
+
+rules:
+  - id: secureflow.sql-injection-string-concat
+    languages: [python]
+    severity: ERROR
+    message: |
+      SQL injection via string concatenation/interpolation. User input
+      interpolated directly into a SQL query. Use parameterised queries instead.
+    pattern-regex: |
+      (execute|query)\s*\(\s*["'].*\{.*\}.*["']\s*\)
+    metadata:
+      category: security
+      owasp: A03:2021 - Injection
+      technology: [fastapi, python]
+
+  - id: secureflow.sql-injection-f-string
+    languages: [python]
+    severity: ERROR
+    message: |
+      SQL injection via f-string / .format(). Use parameterised queries instead.
+    pattern-regex: |
+      f?"SELECT.*\{.*\}.*"
+    metadata:
+      category: security
+      owasp: A03:2021 - Injection
+
+  - id: secureflow.arbitrary-code-execution-eval
+    languages: [python]
+    severity: ERROR
+    message: |
+      Arbitrary Code Execution: eval() / exec() on user input allows attackers
+      to run arbitrary code on the server. Remove these calls.
+    pattern: |
+      eval($INPUT)
+    metadata:
+      category: security
+      owasp: A03:2021 - Injection
+
+  - id: secureflow.reflected-xss
+    languages: [python]
+    severity: ERROR
+    message: |
+      Reflected XSS: user-supplied input returned directly in HTML without
+      escaping. Use a template engine with auto-escaping enabled.
+    pattern-regex: |
+      return\s+f?["'].*\{.*\}.*["']
+    metadata:
+      category: security
+      owasp: A07:2021 - XSS
+      technology: [fastapi]
+
+  - id: secureflow.hardcoded-secret
+    languages: [python]
+    severity: WARNING
+    message: |
+      Possible hardcoded secret / credential. Move to environment variables or Vault.
+    pattern-regex: |
+      (PASSWORD|SECRET|API_KEY|TOKEN|ACCESS_KEY)\s*=\s*["'][^"']{6,}["']
+    metadata:
+      category: security
+      owasp: A07:2021 - Identification and Authentication Failures
+
+  - id: secureflow.insecure-deserialization-pickle
+    languages: [python]
+    severity: ERROR
+    message: |
+      Insecure deserialisation using pickle.loads() on untrusted data.
+      Use JSON or a safe serialisation format instead.
+    pattern: |
+      pickle.loads($DATA)
+    metadata:
+      category: security
+      owasp: A08:2021 - Software and Data Integrity Failures
+
+  - id: secureflow.debug-mode-enabled
+    languages: [python]
+    severity: WARNING
+    message: |
+      Debug mode enabled in production. Debug mode can expose sensitive
+      information and allow remote code execution.
+    pattern-regex: |
+      debug\s*=\s*True
+    metadata:
+      category: security
+      owasp: A04:2021 - Insecure Design

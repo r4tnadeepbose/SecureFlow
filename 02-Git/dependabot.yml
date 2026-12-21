@@ -1,0 +1,29 @@
+# SecureFlow - Dependabot configuration
+# SCA: automated dependency version updates and vulnerability alerts.
+# Per DevSecOps-Zero-to-Hero Day 2: Dependabot keeps dependencies up to date.
+version: 2
+updates:
+  # Python dependencies
+  - package-ecosystem: "pip"
+    directory: "/06-Application-Security"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "secureflow/core-team"
+    labels:
+      - "security"
+      - "dependencies"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "secureflow/platform"
+
+# Enable Dependabot alerts (repository setting, via GitHub UI):
+# Settings → Security → Dependabot alerts → Enable
+# Settings → Security → Dependabot security updates → Enable

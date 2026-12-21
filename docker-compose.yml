@@ -1,0 +1,74 @@
+# SecureFlow - docker-compose.yml
+# Local staging environment: PostgreSQL + FastAPI app + OWASP ZAP.
+# Used for DAST and local development. NOT for production.
+
+version: "3.8"
+
+services:
+  # ------------------------------------------------------------------
+  # PostgreSQL - local staging database
+  # ------------------------------------------------------------------
+  db:
+    image: postgres:13-alpine
+    container_name: secureflow-db
+    environment:
+      POSTGRES_USER: secureflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_DB: secureflow
+    secrets:
+      - db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secureflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ------------------------------------------------------------------
+  # SecureFlow FastAPI application
+  # ------------------------------------------------------------------
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: secureflow-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://secureflow:${DB_PASSWORD}@db:5432/secureflow
+      APP_ENV: staging
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    user: "1000:1000"
+
+  # ------------------------------------------------------------------
+  # OWASP ZAP - DAST scanner (runs against staging app)
+  # ------------------------------------------------------------------
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    container_name: secureflow-zap
+    depends_on:
+      - app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./security/zap:/zap/config:ro
+      - ./reports/zap:/zap/wrk/:rw
+    command: >
+      -silent
+      -host 0.0.0.0
+      -port 8080
+      -config api.addrs.addr.name=.*
+      -config api.addrs.addr.regex=true
+
+secrets:
+  db_password:
+    file: .secrets/db_password
+
+volumes:
+  postgres_data:

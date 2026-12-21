@@ -1,0 +1,7 @@
+# SecureFlow Lab - Python Dependencies
+# NOTE: Some pins are intentionally outdated so Trivy SCA / Dependabot
+# can detect known CVEs in the lab pipeline. Do NOT use these pins in prod.
+
+fastapi==0.68.0
+uvicorn==0.15.0
+pydantic==1.8.2

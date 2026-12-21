@@ -1,0 +1,34 @@
+# SecureFlow - OWASP ZAP DAST configuration
+# Scans the running staging application for runtime vulnerabilities.
+
+spider:
+  maxDepth: 10
+  maxDuration: 1
+
+ajax:
+  maxDuration: 1
+
+ascan:
+  policy:
+    - "Cross Site Scripting (Reflected)"
+    - "Cross Site Scripting (Persistent)"
+    - "SQL Injection"
+    - "Missing Security Header"
+    - "Content Security Policy (CSP) Header Not Set"
+    - "Insecure Cookie"
+    - "Open Redirect"
+    - "Path Traversal"
+
+# Severity threshold: findings at or above this level fail the DAST gate
+fail_on_severity: "medium"
+fail_on_confidence: "medium"
+
+# Target application (staging)
+target: "http://app:8000"
+
+# Report output
+report:
+  formats:
+    - json
+    - html
+  output_dir: /zap/wrk

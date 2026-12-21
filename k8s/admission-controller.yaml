@@ -1,0 +1,20 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: secureflow-admission-webhook
+webhooks:
+  - name: secureflow-policy.secureflow.example.com
+    rules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        resources: ["deployments"]
+        operations: ["CREATE", "UPDATE"]
+        scope: "Namespaced"
+    clientConfig:
+      url: https://secureflow-admission.secureflow-system.svc:443/validate
+      caBundle: Cg==   # placeholder — replace with real CA bundle
+    sideEffects: None
+    admissionReviewVersions: ["v1", "v1beta1"]
+    failurePolicy: Fail   # block admission if webhook is unreachable / policy fails
+    # This admission controller enforces: image registry allowlist, non-root,
+    # read-only rootfs, no privileged containers, resource limits set.

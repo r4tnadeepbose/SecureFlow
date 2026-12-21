@@ -1,0 +1,10 @@
+# ============================================================================
+# STEP 3: .dockerignore
+# Fixes what gets copied into the image.
+# ============================================================================
+.git
+.gitignore
+node_modules
+.env
+Dockerfile*
+README.md

@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secureflow-app
+  namespace: secureflow-staging
+  labels:
+    app: secureflow
+    team: platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: secureflow
+  template:
+    metadata:
+      labels:
+        app: secureflow
+    spec:
+      serviceAccountName: secureflow-app-sa   # RBAC-bound SA (least privilege)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: ghcr.io/secureflow/secureflow-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: secureflow-app-secret
+                  key: DATABASE_PASSWORD
+            - name: APP_ENV
+              value: "staging"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      # Image pull secrets for private registry (GHCR)
+      imagePullSecrets:
+        - name: ghcr-secret

@@ -1,0 +1,109 @@
+# SecureFlow - Security Policy & Gate Configuration
+# Defines enforcement rules for every pipeline stage.
+# Findings at or above the configured severity BLOCK the pipeline.
+
+version: "1.0"
+
+global:
+  exception_management: true
+  exception_approvers:
+    - "security-lead"
+    - "product-security"
+  fail_fast: true
+
+gitleaks:
+  enabled: true
+  tool: gitleaks
+  config: .gitleaks.toml
+  block_on: ["any"]
+  severities:
+    critical: block
+    high: block
+    medium: report
+    low: report
+
+semgrep:
+  enabled: true
+  tool: semgrep
+  config: security/semgrep/rules.yml
+  block_on_severity: "high"
+  severities:
+    error:   block
+    warning: report
+  exclude_paths:
+    - "tests/"
+    - "reports/"
+
+trivy_dependency:
+  enabled: true
+  tool: trivy
+  target: 06-Application-Security/requirements.txt
+  block_on_severity: "high"
+  severities:
+    CRITICAL: block
+    HIGH:     block
+    MEDIUM:   report
+    LOW:      report
+    UNKNOWN:  report
+  block_unfixed: true
+
+checkov:
+  enabled: true
+  tool: checkov
+  target: 03-IaC/terraform/
+  config: 03-IaC/terraform/checkov.yaml
+  block_on_severity: "medium"
+  severities:
+    CRITICAL: block
+    HIGH:     block
+    MEDIUM:   block
+    LOW:      report
+  always_block_checks:
+    - "CKV_AWS_20"
+    - "CKV_AWS_21"
+    - "CKV_AWS_29"
+    - "CKV_AWS_37"
+    - "CKV_AWS_45"
+    - "CKV_AWS_57"
+
+trivy_image:
+  enabled: true
+  tool: trivy
+  target: "secureflow-app:latest"
+  block_on_severity: "high"
+  severities:
+    CRITICAL: block
+    HIGH:     block
+    MEDIUM:   report
+    LOW:      report
+  include_os_packages: true
+
+owasp_zap:
+  enabled: true
+  tool: zap
+  target: http://app:8000
+  config: security/zap/config.yaml
+  block_on_severity: "medium"
+  severities:
+    high:   block
+    medium: block
+    low:    report
+    info:   report
+
+deployment:
+  require_all_stages_pass: true
+  staging_approval_required: true
+  production_approval_required: true
+  allowed_environments:
+    - "staging"
+    - "production"
+
+exceptions:
+  template:
+    id: ""
+    finding_id: ""
+    tool: ""
+    justification: ""
+    approver: ""
+    expires_at: ""
+    status: "pending"

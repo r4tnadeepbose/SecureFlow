@@ -1,0 +1,14 @@
+# ============================================================================
+# STEP 1: Insecure Container
+# How many people first learn Docker. Works, but NOT safe for production.
+# User ID: 0 (root)
+# ============================================================================
+FROM node:25
+
+WORKDIR /app
+COPY . .
+
+RUN npm install
+
+EXPOSE 3000
+CMD ["npm", "start"]

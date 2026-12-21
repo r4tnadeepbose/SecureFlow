@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: secureflow-app-role
+  namespace: secureflow-staging
+rules:
+  # Least privilege: app only needs read on configmaps/secrets in its own namespace
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list"]
+  # No write/delete on secrets — secret write is via Vault/CD only
+  # No access to other namespaces (namespace isolation)

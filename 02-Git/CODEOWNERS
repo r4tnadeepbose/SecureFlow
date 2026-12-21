@@ -1,0 +1,30 @@
+# SecureFlow - CODEOWNERS
+# Mandatory review: these teams must approve changes to protected paths.
+# Per DevSecOps-Zero-to-Hero Day 2: Code owners for sensitive paths.
+
+# Default owners for everything
+*                                                   @secureflow/core-team @product-security
+
+# Application code — core team + security review
+/application/                                       @secureflow/core-team @product-security
+
+# Security policies, gates, and scanner configs — security team only
+/security/                                          @product-security @secureflow/security-lead
+
+# Terraform / IaC — platform + security
+/03-IaC/terraform/                                  @secureflow/platform @product-security
+
+# Kubernetes manifests — platform + security
+/05-Kubernetes/                                     @secureflow/platform @product-security
+
+# CI/CD pipelines — platform team
+/.github/workflows/                                 @secureflow/platform
+
+# Jenkinsfile — platform team
+/Jenkinsfile                                        @secureflow/platform
+
+# Vault configuration — security team
+/03-IaC/vault/                                      @product-security
+
+# Scripts — core team
+/scripts/                                           @secureflow/core-team

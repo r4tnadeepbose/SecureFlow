@@ -1,0 +1,31 @@
+# SecureFlow - Checkov configuration (checkov.yaml)
+# Day 3: Rules run by Checkov during the IaC security scan.
+# Scans ALL Terraform files under terraform/.
+
+soft_fail: false
+soft_fail_on: []
+hard_fail_on: []
+
+framework: terraform
+
+output: json,cli
+output-file-path: reports/checkov-results.json
+
+severity:
+  - CRITICAL
+  - HIGH
+  - MEDIUM
+
+soft-fail-checks:
+  - CKV_AWS_21   # EBS volume encryption (informational for lab)
+  - CKV_AWS_37   # No hardcoded secrets (warning level)
+
+checks:
+  - CKV_AWS_20   # S3 bucket has block public access settings
+  - CKV_AWS_21   # S3 bucket is encrypted
+  - CKV_AWS_29   # No security group allows ingress from 0.0.0.0/0
+  - CKV_AWS_37   # No hardcoded secrets
+  - CKV_AWS_45   # RDS instance has encryption at rest
+  - CKV_AWS_57   # RDS instance is not publicly accessible
+
+skip-check: []

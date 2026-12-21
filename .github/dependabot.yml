@@ -1,0 +1,38 @@
+# SecureFlow - Dependabot configuration
+# SCA: automated dependency version updates and vulnerability alerts.
+version: 2
+updates:
+  # Python dependencies (application/requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/application"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "secureflow/core-team"
+    labels:
+      - "security"
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps"
+    # Auto-rebase and auto-merge for security patches only
+    groups:
+      security-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "security"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "secureflow/platform"
+
+# Enable Dependabot alerts (repository setting, via GitHub UI):
+# Settings → Security → Dependabot alerts → Enable
+# Settings → Security → Dependabot security updates → Enable

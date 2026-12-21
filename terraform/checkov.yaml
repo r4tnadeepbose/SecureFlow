@@ -1,0 +1,38 @@
+# SecureFlow - Checkov configuration (checkov.yaml)
+# Rules run by Checkov during the GitHub Action IaC scan.
+# Scans ALL Terraform files under terraform/.
+
+soft_fail: false
+soft_fail_on: []
+hard_fail_on: []
+
+# Framework to scan
+framework: terraform
+
+# Output
+output: json,cli
+output-file-path: reports/checkov-results.json
+
+# Severity threshold: findings at or above this level fail the IaC scan
+severity:
+  - CRITICAL
+  - HIGH
+  - MEDIUM
+
+# Checks that are reported but do NOT fail the build (soft-fail)
+soft-fail-checks:
+  - CKV_AWS_21   # Ensure EBS volume encryption (informational for lab)
+  - CKV_AWS_37   # Ensure no hardcoded secrets (warning level)
+
+# Checks that ALWAYS block regardless of severity
+# (public S3, wildcard IAM, open security groups, hardcoded secrets, unencrypted RDS)
+checks:
+  - CKV_AWS_20   # Ensure S3 bucket has block public access settings
+  - CKV_AWS_21   # Ensure S3 bucket is encrypted
+  - CKV_AWS_29   # Ensure no security group allows ingress from 0.0.0.0/0
+  - CKV_AWS_37   # Ensure no hardcoded secrets
+  - CKV_AWS_45   # Ensure RDS instance has encryption at rest
+  - CKV_AWS_57   # Ensure RDS instance is not publicly accessible
+
+# Skip list — use sparingly, requires documented exception
+skip-check: []

@@ -1,0 +1,81 @@
+# SecureFlow - Root .gitignore
+# Never commit secrets, state, credentials, or local dev artifacts.
+
+# --- Secrets & credentials ---
+.env
+.env.local
+.env.*.local
+*.env
+secrets/
+*.pem
+*.key
+*.crt
+id_rsa
+id_rsa.*
+*.id_rsa
+ssh/
+*.ssh/
+
+# --- Terraform state & temp files ---
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+*.tfvars.json
+.terraform.lock.hcl
+crash.log
+terraform.tfplan
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# --- Node / frontend ---
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# --- Module build outputs ---
+04-Container-Security/node_modules/
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Reports / scan output (generated per build) ---
+reports/
+*.json
+*.html
+*.xml
+.semgrepcache/
+.trivycache/
+.scannerwork/
+.sonar/
+
+# --- Kubernetes / Helm ---
+kubeconfig
+kind*
+
+# --- Misc ---
+*.log
+*.tmp
+*.temp
+*.bak
