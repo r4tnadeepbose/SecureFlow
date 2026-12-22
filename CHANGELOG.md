@@ -17,3 +17,4 @@
 - Added branch protection as code: `scripts/setup-branch-protection.sh` (mirrors `.github/branch-protection.md`).
 - README updated: "Review this repo in 5 minutes" first; Quick Start now make-first; governance notes (branch protection as code, k8s security context, pinned requirements, commit signing limitation).
 - Evidence index rewritten with claim -> artifact -> commit SHA; proof pack added under `docs/evidence/proof/` (unit test output, failing action-pin check, real manifest JSON, expired-exception gate run, cosign verify output, clean-vs-demo guardrail test body).
+- Proof pack regenerated at final main commit for provenance.
