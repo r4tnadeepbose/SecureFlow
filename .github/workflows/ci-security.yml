@@ -32,11 +32,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test deps
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install -r application/backend/requirements.txt httpx
       - name: Check action SHA pins
         run: python scripts/check_action_pins.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Run backend unit tests
+        run: python -m unittest discover -s application/backend/tests -v
 
   build:
     name: Build (Docker)
