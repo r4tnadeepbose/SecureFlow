@@ -16,7 +16,7 @@ scan-secrets:
 
 scan-sast:
 	mkdir -p reports
-	semgrep --config security/semgrep/rules.yml --json --output reports/semgrep-results.json application/ 06-Application-Security/
+	semgrep --config security/semgrep/rules.yml --json --output reports/semgrep-results.json application/
 
 scan-sca:
 	mkdir -p reports

@@ -10,7 +10,7 @@ Real evidence artifacts for SecureFlow claims. Raw scanner outputs stay in `repo
 | Local gate blocks vulnerable fixture | `local-gate-blocked.txt`, `local-gate-blocked-summary.json` | commit `5cf040f6289ef5c9d068d57166b494add24ac5ee` |
 | Local gate passes clean reports | `local-gate-pass.txt`, `local-gate-pass-summary.json` | commit `5cf040f6289ef5c9d068d57166b494add24ac5ee` |
 | ZAP baseline (local staging) | `zap-baseline-summary.json`, `zap-baseline-report.html` | commit `c4f913e04e564567b1a5bb1da15714b7061e5d0d` |
-| K8s deploy proof (local kind) | `k8s-kind-pods.txt`, `k8s-kind-svc.txt`, `k8s-kind-deploy.txt`, `zap-baseline-k8s-summary.json`, `zap-baseline-k8s.html` | commit `5175d3afb17690920896a9e579e3b00b147b26e9` |
+| K8s deploy proof (local kind) | `k8s-kind-pods.txt`, `k8s-kind-svc.txt`, `k8s-kind-deploy.txt`, `zap-baseline-k8s-summary.json`, `zap-baseline-k8s.html` | commit `5175d3afb17690920896a9e579e3b00b147b26e9` (captured at that commit; not re-run at final HEAD because kind is not installed in this environment) |
 | `make demo` (blocked → remediated → passing) | `make-demo.txt` | PR #25 (proof pack regenerated at final main commits) |
 | Proof pack: unit tests | `proof/unit-test-output.txt` | PR #25 (proof pack regenerated at final main commits) |
 | Proof pack: action-pin check failure | `proof/check-action-pin-failure.txt` | PR #25 (proof pack regenerated at final main commits) |

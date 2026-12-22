@@ -1,6 +1,6 @@
 # SecureFlow - Semgrep custom SAST rules
 # Detects insecure coding patterns in the Python application.
-# Run: semgrep --config security/semgrep/rules.yml 06-Application-Security/
+# Run: semgrep --config security/semgrep/rules.yml application/
 
 rules:
   - id: secureflow.sql-injection-string-concat
