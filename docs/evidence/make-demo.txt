@@ -1,3 +1,4 @@
+commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
 === SecureFlow demo: blocked -> remediated -> passing ===
 [1/3] blocked: gate run with a Gitleaks secret in the report set
     command: python scripts/security_gate.py --policy security/policies/security-policy.yml --reports <tmp> --build demo
@@ -51,7 +52,7 @@ test_passes_when_all_reports_clean (test_security_gate.SecurityGateTests.test_pa
 test_template_exception_does_not_fail (test_security_gate.SecurityGateTests.test_template_exception_does_not_fail) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 1.864s
+Ran 18 tests in 2.448s
 
 OK
     unit tests: PASS (18/18)

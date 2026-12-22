@@ -1,3 +1,4 @@
+commit (evidence captured during PR #25 hardening run; cosign verify output is real): 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
 === cosign sign + cosign verify (local registry, secureflow-app image) ===
 Image: localhost:5000/secureflow-app@sha256:254c97db1dce90b978f33a5d561f19e411d4b228a23cf4ae3b3b73e4de59df72
 Key: cosign.key / cosign.pub (generated with: cosign generate-key-pair)
