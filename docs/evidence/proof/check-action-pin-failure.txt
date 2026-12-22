@@ -1,3 +1,4 @@
+commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
 check_action_pins.py against deliberately tag-pinned action
 exit code: 1
 [action-pin-check] FAIL

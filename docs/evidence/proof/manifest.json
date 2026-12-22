@@ -1,6 +1,6 @@
 {
   "build_number": "proof",
-  "commit": "82a88bf24082d4c97e4b510484e54a31bbe2f7df",
+  "commit": "74eb14d573947e0fa5f94eac6e6de1d43a6b75bb",
   "policy": "security/policies/security-policy.yml",
   "policy_sha256": "8ce151f7299da76e2fe48ed9ed97eb28a6ca1b50fddf5db025bc3296b2b43364"
 }
