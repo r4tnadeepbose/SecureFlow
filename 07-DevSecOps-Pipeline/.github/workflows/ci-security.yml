@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test deps
-        run: pip install pyyaml
+        run: pip install -r requirements.txt
       - name: Check action SHA pins
         run: python scripts/check_action_pins.py
       - name: Run unit tests
@@ -185,7 +185,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install PyYAML
-        run: pip install pyyaml
+        run: pip install -r requirements.txt
       - name: Create scan manifest
         run: |
           python - <<'PY'

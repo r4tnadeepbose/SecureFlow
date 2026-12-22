@@ -1,0 +1,25 @@
+UNIT TESTS (python -m unittest discover -s tests -v)
+exit code: 0
+test_approved_exception_missing_approver_fails (test_security_gate.SecurityGateTests.test_approved_exception_missing_approver_fails) ... ok
+test_approved_exception_missing_expiry_fails (test_security_gate.SecurityGateTests.test_approved_exception_missing_expiry_fails) ... ok
+test_blocks_on_checkov_failed_check (test_security_gate.SecurityGateTests.test_blocks_on_checkov_failed_check) ... ok
+test_blocks_on_gitleaks_secret (test_security_gate.SecurityGateTests.test_blocks_on_gitleaks_secret) ... ok
+test_blocks_on_high_trivy_vuln (test_security_gate.SecurityGateTests.test_blocks_on_high_trivy_vuln) ... ok
+test_blocks_on_semgrep_error (test_security_gate.SecurityGateTests.test_blocks_on_semgrep_error) ... ok
+test_blocks_on_zap_high_alert (test_security_gate.SecurityGateTests.test_blocks_on_zap_high_alert) ... ok
+test_demo_insecure_fixture_is_outside_clean_scan_path (test_security_gate.SecurityGateTests.test_demo_insecure_fixture_is_outside_clean_scan_path) ... ok
+test_expired_approved_exception_fails (test_security_gate.SecurityGateTests.test_expired_approved_exception_fails) ... ok
+test_fails_closed_when_report_missing (test_security_gate.SecurityGateTests.test_fails_closed_when_report_missing) ... ok
+test_malformed_json_fails_closed (test_security_gate.SecurityGateTests.test_malformed_json_fails_closed) ... ok
+test_manifest_build_mismatch_fails (test_security_gate.SecurityGateTests.test_manifest_build_mismatch_fails) ... ok
+test_manifest_missing_when_required_fails (test_security_gate.SecurityGateTests.test_manifest_missing_when_required_fails) ... ok
+test_manifest_policy_hash_mismatch_fails (test_security_gate.SecurityGateTests.test_manifest_policy_hash_mismatch_fails) ... ok
+test_manifest_valid_allows_gate (test_security_gate.SecurityGateTests.test_manifest_valid_allows_gate) ... ok
+test_missing_policy_returns_config_error (test_security_gate.SecurityGateTests.test_missing_policy_returns_config_error) ... ok
+test_passes_when_all_reports_clean (test_security_gate.SecurityGateTests.test_passes_when_all_reports_clean) ... ok
+test_template_exception_does_not_fail (test_security_gate.SecurityGateTests.test_template_exception_does_not_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.397s
+
+OK

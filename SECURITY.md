@@ -19,3 +19,8 @@ This repository is a demo/portfolio project. Reports are still welcome for:
 
 ## Secret Leak Handling
 Follow `docs/incident-response.md` (contain, rotate/revoke, rewrite history, verify).
+
+## Known limitations
+- Commits are not GPG/SSH signed (no signing key is configured in this environment).
+- The ZAP baseline is passive only (spider + passive rules); authenticated/active DAST is out of scope.
+- Branch protection is applied via `scripts/setup-branch-protection.sh` (code), not by classic branch protection settings.

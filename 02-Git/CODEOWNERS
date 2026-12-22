@@ -20,9 +20,6 @@
 # CI/CD pipelines — platform team
 /.github/workflows/                                 @secureflow/platform
 
-# Jenkinsfile — platform team
-/Jenkinsfile                                        @secureflow/platform
-
 # Vault configuration — security team
 /03-IaC/vault/                                      @product-security
 

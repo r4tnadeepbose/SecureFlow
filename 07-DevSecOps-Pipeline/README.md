@@ -45,7 +45,7 @@ GitHub Actions starts (ci-security.yml)
 | DAST | OWASP ZAP | Runtime exploits |
 | Monitoring | Prometheus + Grafana | Shield-right observability |
 | Security Gate | security_gate.py | Policy enforcement |
-| CI/CD | GitHub Actions + Jenkins | Pipeline orchestration |
+| CI/CD | GitHub Actions | Pipeline orchestration |
 
 ## Career Roadmap
 
@@ -67,7 +67,6 @@ This project demonstrates the transition from a **VAPT analyst mindset** to a **
 - `.github/workflows/ci-security.yml` — Ultimate GitHub Actions pipeline
 - `.github/workflows/gitleaks.yml` — Standalone Gitleaks scan
 - `.github/workflows/infra-create.yml` — Terraform + Vault OIDC deployment
-- `Jenkinsfile` — Jenkins alternative (mirrors GitHub Actions)
 - `scripts/security_gate.py` — Gate engine enforcing security-policy.yml
 
 ## Getting Started

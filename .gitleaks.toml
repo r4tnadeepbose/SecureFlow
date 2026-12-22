@@ -54,9 +54,9 @@ paths = [
   '''05-Kubernetes/README\.md''',
   '''05-Kubernetes/external-secret\.yaml''',
   '''06-Application-Security/''',
-  '''JENKINS_DEMO\.md''',
   '''scripts/pre-commit-scan\.sh''',
   '''scripts/scan-secrets\.py''',
   '''scripts/scan-secrets\.sh''',
+  '''scripts/setup-branch-protection\.sh''',
   '''\.gitleaks\.toml''',
 ]
