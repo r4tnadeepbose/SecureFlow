@@ -1,4 +1,4 @@
-commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
+commit: 2cc2d65ccafd625c196d64b27b35b9ca6922534a
 gate with --manifest (require-manifest) on clean reports
 exit code: 0
 [SECURITY GATE] gitleaks        (gitleaks    ) -> PASS  blocked=0 reported=0
@@ -8,6 +8,6 @@ exit code: 0
 [SECURITY GATE] container       (trivy       ) -> PASS  blocked=0 reported=0
 [SECURITY GATE] dast            (zap         ) -> PASS  blocked=0 reported=0
 
-[SECURITY GATE] Report: C:\Users\boser\AppData\Local\Temp\tmprtwlg0f7\security-gate-report.json
+[SECURITY GATE] Report: C:\Users\boser\AppData\Local\Temp\tmpavtwyc31\security-gate-report.json
 [SECURITY GATE] Overall: PASSED
 [SECURITY GATE] Blocked=0 Reported=0

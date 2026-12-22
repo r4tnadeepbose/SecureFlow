@@ -1,4 +1,4 @@
-commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
+commit: 2cc2d65ccafd625c196d64b27b35b9ca6922534a
 gate with expired approved exception (expect exit 2)
 exit code: 2
 [SECURITY GATE] Exceptions validation failed: Exception EX-EXP is expired (2000-01-01)
