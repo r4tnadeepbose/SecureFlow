@@ -57,5 +57,6 @@ paths = [
   '''scripts/pre-commit-scan\.sh''',
   '''scripts/scan-secrets\.py''',
   '''scripts/scan-secrets\.sh''',
+  '''scripts/setup-branch-protection\.sh''',
   '''\.gitleaks\.toml''',
 ]
