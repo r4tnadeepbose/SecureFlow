@@ -1,4 +1,4 @@
-commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
+commit: 2cc2d65ccafd625c196d64b27b35b9ca6922534a
     def test_demo_insecure_fixture_is_outside_clean_scan_path(self):
         # Guardrail: vulnerable demo fixture exists but clean IaC path is separate.
         self.assertTrue((ROOT / 'demo/fixtures/terraform-insecure.tf').exists())

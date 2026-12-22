@@ -1,4 +1,4 @@
-commit: 74eb14d573947e0fa5f94eac6e6de1d43a6b75bb
+commit: 2cc2d65ccafd625c196d64b27b35b9ca6922534a
 UNIT TESTS (python -m unittest discover -s tests -v)
 exit code: 0
 test_approved_exception_missing_approver_fails (test_security_gate.SecurityGateTests.test_approved_exception_missing_approver_fails) ... ok
@@ -21,6 +21,6 @@ test_passes_when_all_reports_clean (test_security_gate.SecurityGateTests.test_pa
 test_template_exception_does_not_fail (test_security_gate.SecurityGateTests.test_template_exception_does_not_fail) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 2.094s
+Ran 18 tests in 2.644s
 
 OK
