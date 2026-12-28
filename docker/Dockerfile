@@ -1,7 +1,7 @@
 # SecureFlow - Demo Dockerfile (clean app)
 # Uses a small Python base for the demo; hardened runtime settings.
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
